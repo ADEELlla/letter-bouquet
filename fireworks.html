@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><meta name="color-scheme" content="dark"><title>Салют</title><style>
+*{box-sizing:border-box}html,body{background:#000;margin:0;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%;height:100dvh}[hidden]{display:none!important}#scene-back{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));width:42px;height:42px;display:grid;place-items:center;cursor:pointer;background:#100e14c9;border:1px solid #49424e;color:#efdfcb;border-radius:18px;font:27px/1 system-ui}#scene-back:focus-visible{outline:2px solid #ead3ac}
+</style></head><body><canvas id="sky" role="img" aria-label="Разноцветные буквы взлетают в ночное небо и раскрываются золотыми, коралловыми и бирюзовыми фейерверками.">Разноцветные буквы взлетают в ночное небо и раскрываются золотыми, коралловыми и бирюзовыми фейерверками.</canvas><button type="button" id="scene-back" aria-label="Вернуться к выбору анимаций" hidden>‹</button><script>'use strict';(()=>{
+const fromMenu=new URLSearchParams(location.search).get('from')==='menu';
+const returnToMenu=()=>{
+ const u=new URL('index.html',location.href);u.search=location.search;u.hash=location.hash;
+ u.searchParams.delete('animation');u.searchParams.delete('from');u.searchParams.set('menu','1');
+ location.replace(u.href);
+};
+if(fromMenu){const back=document.getElementById('scene-back');back.hidden=false;back.addEventListener('click',returnToMenu);}
+const connect=()=>{
+  const app=window.Telegram?.WebApp;
+  if(!app)return;
+  try {app.ready();app.expand();if(app.isVersionAtLeast?.('6.9'))app.setHeaderColor('#000000');if(app.isVersionAtLeast?.('6.1'))app.setBackgroundColor('#000000');
+  if(app.isVersionAtLeast?.('6.1')&&app.BackButton){if(fromMenu){app.BackButton.onClick(returnToMenu);app.BackButton.show();}else app.BackButton.hide();}} catch(_){}
+};
+if(window.Telegram?.WebApp)connect();
+else if(/(?:^|[#?&])tgWebApp(?:Platform|Version|Data)=/.test(location.hash+location.search)){
+  const script=document.createElement('script');script.src='https://telegram.org/js/telegram-web-app.js';script.onload=connect;document.head.appendChild(script);
+}
+
+const c=document.getElementById('sky'),g=c.getContext('2d',{alpha:false});
+const TAU=Math.PI*2,pi=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(x,b)),lerp=(a,b,t)=>a+(b-a)*t;
+function smooth(x){x=cl(x,0,1);return x*x*(3-2*x)}
+let seed=55173;function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+let W=1,H=1,DP=1,clock=0,prev=null,raf=0;const still=matchMedia('(prefers-reduced-motion: reduce)');
+function resize(){let r=c.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);DP=Math.min(devicePixelRatio||1,W*H>1400000?1.5:2);c.width=Math.round(W*DP);c.height=Math.round(H*DP);g.setTransform(c.width/W,0,0,c.height/H,0,0);draw(still.matches?POSTER:clock%CYCLE)}
+function tick(t){raf=0;if(document.hidden)return;if(prev!=null)clock+=Math.min(.1,(t-prev)/1000);prev=t;draw(still.matches?POSTER:clock%CYCLE);if(!still.matches)raf=requestAnimationFrame(tick)}
+function schedule(){cancelAnimationFrame(raf);raf=0;prev=null;if(!document.hidden)raf=requestAnimationFrame(tick)}
+document.addEventListener('visibilitychange',schedule);if(still.addEventListener)still.addEventListener('change',schedule);else still.addListener(schedule);addEventListener('pageshow',schedule);addEventListener('resize',resize);
+function atlas(colors,chars){let s=36,a=document.createElement('canvas');a.width=s*chars.length;a.height=s*colors.length;let q=a.getContext('2d');q.font='600 25px ui-monospace,Menlo,Consolas,monospace';q.textAlign='center';q.textBaseline='middle';colors.forEach((v,j)=>{q.fillStyle=v;Array.from(chars).forEach((v,i)=>q.fillText(v,(i+.5)*s,(j+.51)*s))});return (x,y,size,letter,color)=>{g.drawImage(a,s*letter,s*color,s,s,x-size/2,y-size/2,size,size)}}
+const CYCLE=10.4,POSTER=8.42;
+const letters='tfvrsxz+*·:|i',cols=['#fff7c9','#ffdc97','#feb76b','#e4834d','#ffbfad','#ff9186','#ed6c74','#deffff','#9ff9f3','#64bdcc','#ebd5ff','#c6a9ff','#a076dc','#ffffff'];
+const stamp=atlas(cols,letters),stars=[],shots=[];
+for(let i=0;i<78;i++)stars.push([rand(),rand(),rand(),rand()*TAU]);
+const palettes=[[0,1,2,3],[0,4,5,6],[13,7,8,9],[13,10,11,12]];
+// starbursts, layered peonies and two lower satellite blossoms form a changing composition.
+const score=[
+ [.16,.34,.65,.34,.39,0,'willow',57],
+ [1.32,.56,.27,.54,.27,2,'peony',54],
+ [2.35,.76,.39,.66,.38,1,'ring',48],
+ [3.77,.25,.49,.30,.32,3,'peony',57],
+ [4.67,.66,.31,.52,.45,0,'willow',64],
+ [5.82,.43,.39,.39,.39,1,'peony',63],
+ [6.24,.67,.40,.65,.32,2,'ring',67],
+ [6.85,.49,.25,.53,.42,0,'finale',79],
+];
+for(const [start,x,y,base,size,pal,kind,count] of score){
+ let duration=.9+.21*rand(),ageMax=kind==='willow'?2.35:kind==='finale'?2.38:1.88;
+ let particles=[];for(let i=0;i<count;i++){
+ let ang=TAU*(i+.22*rand())/count,layer=i%3,sp;
+ if(kind==='ring')sp=(i%5===0?.37+.16*rand():.91+.06*rand());
+ else if(kind==='willow')sp=.42+.67*rand();
+ else sp=[.53,.81,1][layer]*(.84+.23*rand());
+ particles.push({ax:Math.cos(ang)*sp,ay:Math.sin(ang)*sp*(kind==='ring'?.75:1),q:rand(),size:rand(),j:Math.floor(rand()*letters.length),skew:(rand()-.5)*.11,life:ageMax*(.73+.27*rand()),pal:(kind==='finale'&&layer===0)?2:pal})}
+ shots.push({start,x,y,base,size,pal,kind,duration,particles});
+}
+function draw(t){
+ g.globalAlpha=1;g.fillStyle='#030509';g.fillRect(0,0,W,H);const unit=Math.min(W*.97,H*.74),typ=cl(unit/490,.67,1.26),band=Math.min(H*.87,W*1.35),yOff=(H-band)*.5;
+ const haze=g.createLinearGradient(0,yOff,0,H);haze.addColorStop(0,'#030509');haze.addColorStop(.85,'#090a12');haze.addColorStop(1,'#0c0d16');g.fillStyle=haze;g.fillRect(0,0,W,H);
+ g.fillStyle='#b9ccdc';for(const [x,y,a,p] of stars){g.globalAlpha=(.15+.46*a)*(.86+.14*Math.sin(.82*t+p));g.fillRect(W*x,H*y,.5+a*.82,.5+a*.82)}
+ for(const s of shots){
+ let age=t-s.start;if(age<0||age>s.duration+2.55)continue;
+ const tx=W*s.x,ty=yOff+s.y*band,sy=yOff+band*(.98-.035*s.x),sx=W*s.base,pal=palettes[s.pal];
+ function pointLaunch(f){f=cl(f,0,1);return [lerp(sx,tx,f)+Math.sin(f*pi)*unit*.025,lerp(sy,ty,1-Math.pow(1-f,1.38))]}
+ if(age<s.duration){let f=age/s.duration;
+ for(let j=16;j>=0;j--){let d=j*.014;if(f<d)continue;let p=pointLaunch(f-d);g.globalAlpha=cl((1-j/17)*1.12,0,1)*smooth(f/.075);p[0]+=Math.sin(f*13+j*.55)*j*.075*typ;
+ stamp(p[0],p[1],(j===0?13:8-j*.17)*typ,j===0?8:j%4===0?12:9,pal[j<3?0:j<12?1:2])}continue}
+ let e=age-s.duration;
+ if(e<.48){let lum=(1-e/.48)*.3,r=unit*(.028+e*.16),a=g.createRadialGradient(tx,ty,0,tx,ty,r);a.addColorStop(0,'rgba(255,215,145,'+lum+')');a.addColorStop(1,'rgba(255,195,135,0)');g.globalAlpha=1;g.fillStyle=a;g.fillRect(tx-r,ty-r,2*r,2*r)}
+ const R=s.size*unit,willow=s.kind==='willow',finale=s.kind==='finale';
+ for(const p of s.particles){if(e>p.life)continue;
+ let palette=palettes[p.pal],amp=(1-smooth((e-p.life*.51)/(p.life*.49)))*(.74+.26*p.q);
+ if(amp<.018)continue;
+ function at(u){let m=(1-Math.exp(-u*(willow?1.63:2.08)))*(willow?1:.99),k=u*u;return [tx+R*(p.ax*m+p.skew*k*.17+.017*k),ty+R*(p.ay*m+(willow?.17:.117)*k)]}
+ // The glowing trail is sampled from the same ballistic curve as its leading letter.
+ const oldAge=Math.max(0,e-Math.min(.31,.09+e*.23)),older=at(oldAge),middle=at((oldAge+e)*.5),now=at(e);
+ g.strokeStyle=cols[palette[2]];g.lineWidth=.85*typ;g.globalAlpha=amp*.42;
+ g.beginPath();g.moveTo(older[0],older[1]);g.quadraticCurveTo(middle[0],middle[1],now[0],now[1]);g.stroke();
+ for(let k=willow||finale?4:3;k>=0;k--){
+ let dt=k*(.047+(willow?.013:0))*(.87+.28*p.q),u=e-dt;
+ if(u<0)continue;let pt=at(u),f=u/p.life;
+ let idx=k===0?((p.j+Math.floor(t*(1.9+p.size)))%letters.length):k===1?(p.j+3)%letters.length:k===2?10:9;
+ g.globalAlpha=amp*(k===0?1:k===1?.70:k===2?.46:k===3?.31:.21)*(k===0?.94+.06*Math.sin(u*11+p.q*7):1);
+ let color=k===0?(f<.12?0:f<.42?1:Math.min(3,1+Math.floor((f-.42)*3))):k<3?2:3;
+ stamp(pt[0],pt[1],(k===0?12.4+3.9*p.size:k===1?10:7.8)*typ,idx,palette[color])}
+ }
+ }
+ g.globalAlpha=1;
+}
+
+resize();schedule();})();</script></body></html>

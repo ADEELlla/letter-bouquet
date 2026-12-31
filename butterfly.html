@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><meta name="color-scheme" content="dark"><title>Бабочка</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#eee}canvas{width:100%;height:100%;display:block}button{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));border:1px solid #ffffff36;border-radius:20px;padding:8px 13px;background:#0a0a11cf;color:#eee;font:14px system-ui;cursor:pointer}button:focus-visible{outline:2px solid #bca3ff}button[hidden]{display:none}
+</style></head>
+<body><canvas id="scene" role="img" aria-label="Бабочка с переливчатыми крыльями порхает и рассыпается на искры"></canvas><button hidden id="scene-back" aria-label="Вернуться к выбору анимаций">‹ Назад</button>
+<script>
+(()=>{'use strict';
+const menu=new URLSearchParams(location.search).get('from')==='menu', back=document.querySelector('button');
+function home(){const u=new URL('index.html',location.href);u.search=location.search;u.hash=location.hash;u.searchParams.delete('animation');u.searchParams.delete('from');u.searchParams.set('menu','1');location.replace(u.href)}
+if(menu){back.hidden=false;back.onclick=home}
+function telegram(){const a=window.Telegram?.WebApp;if(!a)return;try{a.ready();a.expand();if(a.isVersionAtLeast?.('6.1')&&a.BackButton){if(menu){a.BackButton.onClick(home);a.BackButton.show()}else a.BackButton.hide()}}catch{}}
+if(window.Telegram?.WebApp)telegram();else if(/(?:^|[#?&])tgWebApp(?:Platform|Version|Data)=/.test(location.hash+location.search)){const js=document.createElement('script');js.src='https://telegram.org/js/telegram-web-app.js';js.onload=telegram;document.head.appendChild(js)}
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d',{alpha:false});if(!c)return;
+const TWO=Math.PI*2,clamp=x=>Math.max(0,Math.min(1,x)),S=x=>{x=clamp(x);return x*x*(3-2*x)};
+let seed=33485;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+const palette=['#3c2168','#563384','#694bb3','#784ac3','#9a55dc','#b274e4','#ce8de9','#eab5ff','#f4e3ff','#1d5367','#31888e','#4dc4bd','#a4f6e2','#8f3d87','#c85fa8','#ff9bd1','#ffe9df','#8ea8ff','#cac6ff'];
+const chars=Array.from('aeinxvz0137/:~+*≋∞⊹·×');const cw=26,atlas=document.createElement('canvas');atlas.width=chars.length*cw;atlas.height=palette.length*cw;const ac=atlas.getContext('2d');ac.textAlign='center';ac.textBaseline='middle';ac.font='600 21px monospace';for(let j=0;j<palette.length;j++){ac.fillStyle=palette[j];chars.forEach((g,i)=>ac.fillText(g,(i+.5)*cw,(j+.51)*cw))}
+const fore=new Path2D();fore.moveTo(.016,-.075);fore.bezierCurveTo(.12,-.33,.68,-.70,1.04,-.78);fore.bezierCurveTo(1.13,-.80,1.065,-.54,1.002,-.39);fore.bezierCurveTo(.946,-.235,.89,-.11,.79,-.015);fore.bezierCurveTo(.61,.10,.29,.097,.024,.036);fore.closePath();
+const hind=new Path2D();hind.moveTo(.031,.01);hind.bezierCurveTo(.28,-.055,.66,-.018,.843,.045);hind.bezierCurveTo(.833,.14,.834,.196,.775,.225);hind.quadraticCurveTo(.798,.323,.709,.343);hind.quadraticCurveTo(.72,.428,.622,.438);hind.bezierCurveTo(.60,.54,.625,.655,.598,.723);hind.bezierCurveTo(.561,.818,.532,.723,.516,.598);hind.quadraticCurveTo(.50,.521,.465,.516);hind.quadraticCurveTo(.393,.575,.34,.526);hind.quadraticCurveTo(.27,.548,.211,.469);hind.bezierCurveTo(.110,.397,.05,.222,.031,.01);hind.closePath();
+const occ=[ [.742,-.466,.098,.067,-.55],[.856,-.584,.043,.033,-.68],[.574,.29,.103,.086,-.55],[.712,.179,.037,.036,0] ];
+const veinDefs=[[[.052,-.015],[.34,-.26],[.73,-.60],[1.032,-.754]],[[.052,-.015],[.33,-.18],[.77,-.38],[1.022,-.487]],[[.052,-.015],[.36,-.10],[.67,-.225],[.944,-.302]],[[.052,-.015],[.43,-.035],[.59,-.094],[.866,-.155]],[[.052,-.015],[.31,.04],[.63,-.007],[.81,-.035]],[[.05,.055],[.25,.04],[.65,.054],[.802,.126]],[[.05,.055],[.26,.102],[.58,.176],[.76,.24]],[[.05,.055],[.27,.14],[.4,.327],[.58,.66]],[[.05,.055],[.17,.23],[.25,.33],[.356,.514]],[[.05,.055],[.19,.13],[.44,.27],[.642,.436]]];
+const veins=veinDefs.map((q,id)=>Array.from({length:13},(_,i)=>{let t=i/12,k=1-t;return [0,1].map(n=>k*k*k*q[0][n]+3*k*k*t*q[1][n]+3*k*t*t*q[2][n]+t*t*t*q[3][n])}));
+function distance(x,y,j){let d=1;for(let i=j?5:0;i<(j?10:5);i++){let v=veins[i];for(let n=1;n<v.length;n++){const a=v[n-1],b=v[n],dx=b[0]-a[0],dy=b[1]-a[1],t=clamp(((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy));const u=x-a[0]-dx*t,w=y-a[1]-dy*t;d=Math.min(d,u*u+w*w)}}return Math.sqrt(d)}
+function tone(x,y,lower,outer){const k=rand();if(outer)return k>.68?8:k>.30?5:3;
+for(const [a,b,rx,ry,r] of occ){let dx=x-a,dy=y-b,xx=(dx*Math.cos(r)+dy*Math.sin(r))/rx,yy=(dy*Math.cos(r)-dx*Math.sin(r))/ry,d=Math.hypot(xx,yy);if(d<1.09){if(d>.94)return k>.5?16:15;if(d>.71)return k>.4?14:13;if(d>.51)return k>.35?11:12;if(d>.32)return k>.7?10:9;return d<.14?18:0}}
+const d=distance(x,y,lower);if(d<.007)return k>.85?6:0;if(d<.017)return k>.4?11:10;
+const arc=Math.hypot(x*.94,(y+.025)*.92), band=Math.abs(arc-(lower?.686:.86)-.025*Math.cos(9*y));
+if(band<.037)return k>.55?12:k>.18?11:10;
+if(arc>(lower?.72:.90)){const spot=(Math.sin(y*63+4*x)+Math.sin(arc*65+2*y))>1.03;return spot?(k>.45?18:6):(k>.76?3:1)}
+const v=.5+.36*Math.sin(arc*17+y*3.4)+.14*Math.sin(x*28-y*23);if(v>.77)return k<.25?15:6;if(v>.51)return k<.4?5:4;if(v>.22)return k<.45?3:4;return k<.6?2:17}
+const points=[];function add(x,y,z,wing,tone,size,g){const q=rand(),f=rand(),r=rand();points.push({x,y,z,wing,tone,size,g:g??(rand()*chars.length|0),p:q*TWO,f,delay:1.04*Math.abs(x)*-1+.95+.43*r,dx:(x*1.35+(rand()-.5)*.8),dy:(rand()-.58)*1.48-.2,dz:(rand()-.5)*1.1,spin:rand()*1.7+.3,j:rand()*TWO})}
+for(let j=1;j>=0;j--){const path=j?hind:fore,step=.0225;for(let row=0,y=-.795;y<.817;row++,y+=step*.84)for(let x=(row%2)*step*.5;x<1.11;x+=step){const xx=x+(rand()-.5)*step*.8, yy=y+(rand()-.5)*step*.75;if(!c.isPointInPath(path,xx,yy))continue;const edge=(!c.isPointInPath(path,xx-.014,yy)||!c.isPointInPath(path,xx+.014,yy)||!c.isPointInPath(path,xx,yy-.014)||!c.isPointInPath(path,xx,yy+.014));const col=tone(xx,yy,j,edge),z=.035*Math.sin((xx-.03)*3.2)-.075*yy+.012*Math.sin(13*xx+yy*6)+(j?-.025:0),sz=.027+rand()*.010;for(let side of [-1,1]) add(side*xx,yy,z,side,col,sz)}}
+for(let i=0;i<240;i++){const y=-.2+rand()*.61,t=(y+.2)/.61;const width=(.014+.024*Math.exp(-((y+.096)**2)/.014))*(.32+.68*Math.pow(Math.sin(Math.PI*t),.55));let a=rand()*TWO;add(Math.cos(a)*width,y,.075+Math.sin(a)*width,0,Math.sin(a)<.1?(rand()>.5?9:2):Math.sin(y*98)>.5?16:6,.030)}
+for(let side of [-1,1])for(let n=0;n<48;n++){const t=n/47,ang=t*1.6;let x=.017+.192*(1-Math.cos(ang)),y=-.175-.25*Math.sin(ang);add(side*x,y,.08,0,n>43?16:17,n>43?.032:.019,17)}
+let W,H,D,scale;function resize(){W=innerWidth;H=innerHeight;D=Math.min(1.85,devicePixelRatio||1);canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);c.setTransform(D,0,0,D,0,0);scale=Math.min(W*.414,H*.444);c.imageSmoothingEnabled=true}resize();addEventListener('resize',resize);
+let start=null,last=-1,handle=0,elapsed=0,prior=null;const media=matchMedia('(prefers-reduced-motion: reduce)');
+function paint(t){c.fillStyle='#000';c.fillRect(0,0,W,H);const calm=media.matches,life=calm?3.5:t%10.8,wingAngle=calm?.22:.41+.28*Math.sin(t*2.7+.36*Math.sin(t*.84))+.07*Math.sin(t*5.4),yaw=calm?-.1:.24*Math.sin(t*.79-.4),roll=calm?.02:.078*Math.sin(t*.8+.53),ca=Math.cos(roll),sa=Math.sin(roll),cy=Math.cos(yaw),sy=Math.sin(yaw),flapC=Math.cos(wingAngle),flapS=Math.sin(wingAngle),baseX=W*.5+(calm?0:Math.sin(t*.85)*scale*.031),baseY=H*.49+(calm?0:Math.sin(t*1.4)*scale*.022),morph=calm?0:Math.floor(t*4);
+for(let i=0;i<points.length;i++){const a=points[i],assemble=calm?1:S((life-.26*a.f)/1.02),out=calm?0:S((life-6.64-a.delay*.67)/2.26),op=assemble*(1-S((life-8.19-a.delay*.22)/1.95));if(op<.012)continue;const d=out,drift=1-assemble,x=a.x*(a.wing?flapC:1)+a.dx*(.9*drift+.53*d)+Math.sin(a.p+t*a.spin)*d*.095,y=a.y+(a.wing?.027*Math.sin(3*a.x*a.wing+wingAngle):0)+a.dy*(.70*drift+.78*d)+.32*d*d+Math.cos(a.p+t*1.3)*d*.055,z=a.z+(a.wing?Math.abs(a.x)*flapS:0)+a.dz*d,xr=x*cy+z*sy,zr=z*cy-x*sy,k=3.45/(3.57-zr*.40),u=(xr*ca-y*sa)*k,v=(xr*sa+y*ca)*k,sz=Math.max(2.15,a.size*scale*k)*(1-.20*d);
+c.globalAlpha=op*(.82+.18*Math.sin(a.p+t*.8))*(1-.15*d);const glyph=calm?a.g:(a.g+((morph+(a.f*11|0))>>(2+(i%2))))%chars.length;c.drawImage(atlas,glyph*cw,a.tone*cw,cw,cw,baseX+u*scale-sz*.5,baseY+v*scale-sz*.5,sz,sz)}
+c.globalAlpha=1}
+function frame(now){if(prior!==null)elapsed+=Math.min(.08,(now-prior)/1000);prior=now;if(now-last>=1000/32||media.matches){last=now;paint(elapsed)}if(!media.matches&&!document.hidden)handle=requestAnimationFrame(frame)}
+function run(){cancelAnimationFrame(handle);prior=null;if(!document.hidden){paint(elapsed);if(!media.matches)handle=requestAnimationFrame(frame)}}
+media.addEventListener?.('change',run);document.addEventListener('visibilitychange',run);addEventListener('resize',()=>paint(elapsed));run();
+})();
+</script></body></html>

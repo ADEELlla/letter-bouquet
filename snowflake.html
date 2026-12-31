@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#030506"><title>Снежинка</title>
+<style>*{box-sizing:border-box}html,body{height:100%;margin:0;background:#030506;color:white;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:manipulation}button[hidden]{display:none}#back{position:fixed;top:max(env(safe-area-inset-top),12px);left:max(env(safe-area-inset-left),12px);z-index:1;border:1px solid #ffffff25;border-radius:20px;background:#111719df;color:#dfece7;padding:9px 14px;font:14px system-ui;cursor:pointer}#back:focus-visible{outline:2px solid #a6e3d8}</style></head>
+<body><button id="back" type="button" hidden>‹ Назад</button><canvas role="img" aria-label="Ледяная шестилучевая снежинка вырастает из мерцающих знаков и рассыпается в снег."></canvas><script>
+(()=>{'use strict';
+const cv=document.querySelector('canvas'),g=cv.getContext('2d',{alpha:false}),T=2*Math.PI;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(max-width: 640px)');
+const lerp=(a,b,t)=>a+(b-a)*t,clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
+let seed=132405;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}function range(a,b){return lerp(a,b,rnd())}function ix(n){return Math.floor(rnd()*n)}
+const pts=[],sky=[],palette=["#215269", "#35738b", "#49a9c7", "#70c6e4", "#99def4", "#bcecff", "#d8f8ff", "#ffffff"],glyph='·⋅:;+*x#%/@o01✦◇'.split(''),A=40,atlas=document.createElement('canvas');atlas.width=A*glyph.length;atlas.height=A*palette.length;
+const ac=atlas.getContext('2d');ac.textAlign='center';ac.textBaseline='middle';ac.font='600 25px ui-monospace, Menlo, Consolas, monospace';for(let j=0;j<palette.length;j++){ac.fillStyle=palette[j];for(let i=0;i<glyph.length;i++)ac.fillText(glyph[i],(i+.5)*A,(j+.53)*A)}
+function p(x,y,z,c,s,chars,extras={}){const phase=rnd(),a=range(0,T),b=rnd();pts.push({x,y,z,c,s,chars,phase,dx:Math.cos(a)*range(.24,.68),dy:range(.28,.92),dz:Math.sin(a)*range(.12,.55),b,...extras})}
+function mark(x,y,size,c,i){g.drawImage(atlas,i*A,c*A,A,A,x-size/2,y-size/2,size,size)}
+for(let i=0;i<75;i++)sky.push({x:rnd(),y:rnd(),a:rnd(),s:range(.55,1.35)});
+
+// The primary crystal is sixfold: mirror pairs grow from each rib at the same lattice angle.
+function vein(x1,y1,x2,y2,depth,n,style){for(let i=0;i<=n;i++){let t=i/n;let c=style===2?6:style===1?((i%5===0)?5:3):((i%6===0)?4:2);p(lerp(x1,x2,t),lerp(y1,y2,t),depth,c,style===2?.045:style===1?.036:.030,[0,1,2,3,4,5,13,15],{glow:style===2&&i%7===0})}}
+function lattice(a,r,l=0){return [Math.sin(a)*r+Math.cos(a)*l,-Math.cos(a)*r+Math.sin(a)*l]}
+function ln(a,r,l,R,L,z,n,sty){let u=lattice(a,r,l),v=lattice(a,R,L);vein(...u,...v,z,n,sty)}
+for(let j=0;j<6;j++){let a=j*T/6;
+ ln(a,.025,0,.906,0,.03,46,2);
+ for(let sign of [-1,1]){
+ ln(a,.08,0,.21,sign*.066,.01,8,1);ln(a,.21,sign*.066,.39,0,.01,10,1);
+ ln(a,.35,0,.57,sign*.06,.014,13,1);ln(a,.57,sign*.06,.74,0,.024,12,1);
+ for(let h of [[.25,.182],[.43,.275],[.6,.195],[.72,.121],[.82,.058]]){let [base,len]=h,span=.866*len*sign;ln(a,base,0,base+len*.5,span,.012,Math.max(5,Math.round(len*85)),1);
+ for(let t of [.43,.71]){let R=base+len*.5*t,L=span*t,m=len*(1-t)*.52;ln(a,R,L,R+m,L,.023,Math.max(3,Math.round(m*78)),0);}}
+ // Small arrowheads and terminal clear prism.
+ ln(a,.858,0,.892,.025*sign,.048,4,1);ln(a,.892,.025*sign,.93,0,.05,5,2);
+ }let a2=a+T/6;for(let r of [.13,.17]){let v=lattice(a,r),w=lattice(a2,r);vein(...v,...w,.033,9,1)}}
+p(0,0,.065,7,.10,[14],{glow:true}); const isTree=false;
+let W=0,H=0,S=0,dpr=1,mood,raf=0,start=null,elapsed=.52,last=-1;const buf=[];
+function size(){W=cv.clientWidth;H=cv.clientHeight;dpr=Math.min(window.devicePixelRatio||1,1.6);cv.width=Math.max(1,Math.round(W*dpr));cv.height=Math.max(1,Math.round(H*dpr));g.setTransform(dpr,0,0,dpr,0,0);S=isTree?Math.min(W*.625,H*.465,355):Math.min(W*.47,H*.44,320);mood=g.createRadialGradient(W/2,H*.49,0,W/2,H*.49,S*1.23);mood.addColorStop(0,isTree?'#081710':'#08121c');mood.addColorStop(.68,isTree?'#050d09':'#050b10');mood.addColorStop(1,'#030506');}
+function frame(time){
+const t=time%9.4,hold=reduced.matches,rot=hold?.23:t*(isTree?.31:.115),ca=Math.cos(rot),sa=Math.sin(rot),cx=W/2,cy=H*.49;
+g.globalAlpha=1;g.fillStyle='#030506';g.fillRect(0,0,W,H);g.fillStyle=mood;g.fillRect(0,0,W,H);
+for(let f of sky){const x=(f.x*W+Math.sin((hold?0:time)*.33+f.a*8)*11+W)%W,y=(f.y*H+(hold?0:time)*(2+f.a*9))%H;
+g.globalAlpha=.16+f.a*.25;g.fillStyle=isTree?'#cbe4da':'#b8e4f7';g.fillRect(x,y,f.s,f.s)}
+buf.length=0;let count=0;
+for(let q of pts){let radial=Math.sqrt(q.x*q.x+q.y*q.y),order=isTree?clamp((.88-q.y)/1.82):Math.min(1,radial);
+ let build=hold?1:ease((t-order*.72-q.b*.4)/1.45),breakup=hold?0:ease((t-6.15-(1-order)*.65-q.b*.52)/1.48),rest=1-build;
+ let alpha=build*(1-breakup);if(alpha<.016)continue;
+ let x=q.x,y=q.y,z=q.z;
+ if(isTree&&!q.star){let nx=x*ca+z*sa;z=z*ca-x*sa;x=nx}else if(!isTree){let nx=x*ca-y*sa;y=y*ca+x*sa;x=nx;z+=.025*Math.sin(y*4+rot);x*=.98+.02*Math.cos(rot*2)}
+ const sw=rest+breakup; x+=q.dx*sw+(hold?0:sw*Math.sin(t*1.7+q.phase*7)*.09);y+=q.dy*(rest*.72+breakup*.8)-breakup*(isTree?.50:.12);z+=q.dz*sw;
+ const k=isTree?1+z*.13:1+z*.09,sz=q.s*S*k*1.46,dep=isTree&&!q.star?clamp(.53+z*.74):.86;
+ let c=q.c;if(!isTree&&q.glow&&Math.sin(t*3+q.phase*21)>.88)c=7;
+ let idx=q.chars[(Math.floor((hold?2:time)*(.92+q.phase*.5)+q.phase*33))%q.chars.length];
+ let v=q.v||(q.v=[]);buf.push(v);v[0]=cx+x*S*k;v[1]=cy+y*S*k-(isTree?z*S*.105:0);v[2]=sz;v[3]=c;v[4]=idx;v[5]=alpha*(q.star?.99:.34+.64*dep);v[6]=z;v[7]=!!q.glow;count++;
+}
+if(isTree)buf.sort((a,b)=>a[6]-b[6]);for(let v of buf){if(v[7]){g.globalAlpha=v[5]*.09;g.fillStyle=palette[v[3]];g.beginPath();g.arc(v[0],v[1],v[2]*.42,0,T);g.fill()}g.globalAlpha=v[5];mark(v[0],v[1],v[2],v[3],v[4]);}g.globalAlpha=1;
+}
+function tick(now){if(start===null)start=now;let time=elapsed+(now-start)/1000;if(now-last>=1000/30-1){frame(time);last=now}raf=requestAnimationFrame(tick)}
+function stop(){if(raf)cancelAnimationFrame(raf);raf=0;if(start!==null){elapsed+=(performance.now()-start)/1000;start=null}}
+function play(){stop();size();if(document.hidden)return;if(reduced.matches)frame(3.2);else{frame(elapsed);last=-1;raf=requestAnimationFrame(tick)}}
+if(reduced.addEventListener)reduced.addEventListener('change',play);else reduced.addListener(play);window.addEventListener('resize',play);document.addEventListener('visibilitychange',play);play();
+const fromMenu=new URLSearchParams(location.search).get('from')==='menu',back=document.getElementById('back');
+function go(){let u=new URL('index.html',location.href);u.search=location.search;u.hash=location.hash;u.searchParams.delete('animation');u.searchParams.delete('from');u.searchParams.set('menu','1');location.replace(u.href)}
+if(fromMenu){back.hidden=false;back.addEventListener('click',go)}
+function tg(){try{const app=window.Telegram?.WebApp;if(!app)return;app.ready?.();if(app.BackButton&&(!app.isVersionAtLeast||app.isVersionAtLeast('6.1'))){if(fromMenu){app.BackButton.onClick(go);app.BackButton.show()}else app.BackButton.hide()}}catch(e){}}
+tg();window.addEventListener('load',tg,{once:true});
+})();</script></body></html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><meta name="color-scheme" content="dark"><title>Сатурн</title><style>
+*{box-sizing:border-box}html,body{background:#000;margin:0;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%;height:100dvh}[hidden]{display:none!important}#scene-back{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));width:42px;height:42px;display:grid;place-items:center;cursor:pointer;background:#100e14c9;border:1px solid #49424e;color:#efdfcb;border-radius:18px;font:27px/1 system-ui}#scene-back:focus-visible{outline:2px solid #ead3ac}
+</style></head><body><canvas id="sky" role="img" aria-label="Золотой Сатурн вращается среди звёзд. Его кольца и облачные полосы сотканы из букв, которые рассыпаются в звёздную пыль.">Золотой Сатурн вращается среди звёзд. Его кольца и облачные полосы сотканы из букв, которые рассыпаются в звёздную пыль.</canvas><button type="button" id="scene-back" aria-label="Вернуться к выбору анимаций" hidden>‹</button><script>'use strict';(()=>{
+const fromMenu=new URLSearchParams(location.search).get('from')==='menu';
+const returnToMenu=()=>{
+ const u=new URL('index.html',location.href);u.search=location.search;u.hash=location.hash;
+ u.searchParams.delete('animation');u.searchParams.delete('from');u.searchParams.set('menu','1');
+ location.replace(u.href);
+};
+if(fromMenu){const back=document.getElementById('scene-back');back.hidden=false;back.addEventListener('click',returnToMenu);}
+const connect=()=>{
+  const app=window.Telegram?.WebApp;
+  if(!app)return;
+  try {app.ready();app.expand();if(app.isVersionAtLeast?.('6.9'))app.setHeaderColor('#000000');if(app.isVersionAtLeast?.('6.1'))app.setBackgroundColor('#000000');
+  if(app.isVersionAtLeast?.('6.1')&&app.BackButton){if(fromMenu){app.BackButton.onClick(returnToMenu);app.BackButton.show();}else app.BackButton.hide();}} catch(_){}
+};
+if(window.Telegram?.WebApp)connect();
+else if(/(?:^|[#?&])tgWebApp(?:Platform|Version|Data)=/.test(location.hash+location.search)){
+  const script=document.createElement('script');script.src='https://telegram.org/js/telegram-web-app.js';script.onload=connect;document.head.appendChild(script);
+}
+
+const c=document.getElementById('sky'),g=c.getContext('2d',{alpha:false});
+const TAU=Math.PI*2,pi=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(x,b)),lerp=(a,b,t)=>a+(b-a)*t;
+function smooth(x){x=cl(x,0,1);return x*x*(3-2*x)}
+let seed=55173;function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+let W=1,H=1,DP=1,clock=0,prev=null,raf=0;const still=matchMedia('(prefers-reduced-motion: reduce)');
+function resize(){let r=c.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);DP=Math.min(devicePixelRatio||1,W*H>1400000?1.5:2);c.width=Math.round(W*DP);c.height=Math.round(H*DP);g.setTransform(c.width/W,0,0,c.height/H,0,0);draw(still.matches?POSTER:clock%CYCLE)}
+function tick(t){raf=0;if(document.hidden)return;if(prev!=null)clock+=Math.min(.1,(t-prev)/1000);prev=t;draw(still.matches?POSTER:clock%CYCLE);if(!still.matches)raf=requestAnimationFrame(tick)}
+function schedule(){cancelAnimationFrame(raf);raf=0;prev=null;if(!document.hidden)raf=requestAnimationFrame(tick)}
+document.addEventListener('visibilitychange',schedule);if(still.addEventListener)still.addEventListener('change',schedule);else still.addListener(schedule);addEventListener('pageshow',schedule);addEventListener('resize',resize);
+function atlas(colors,chars){let s=36,a=document.createElement('canvas');a.width=s*chars.length;a.height=s*colors.length;let q=a.getContext('2d');q.font='600 25px ui-monospace,Menlo,Consolas,monospace';q.textAlign='center';q.textBaseline='middle';colors.forEach((v,j)=>{q.fillStyle=v;Array.from(chars).forEach((v,i)=>q.fillText(v,(i+.5)*s,(j+.51)*s))});return (x,y,size,letter,color)=>{g.drawImage(a,s*letter,s*color,s,s,x-size/2,y-size/2,size,size)}}
+const CYCLE=9,POSTER=4.2;
+const letters='aefhknorsuvxyz+·:',cols=['#362d30','#524044','#715754','#9d7663','#c7946f','#ddaf81','#edca99','#ffe3b7','#fff2d6','#3c4658','#606f83','#8d9daf','#b5c8d3','#e5ece8'];
+const stamp=atlas(cols,letters),ca=Math.cos(-.32),sa=Math.sin(-.32),incl=.357,ci=Math.sqrt(1-incl*incl);
+const axis=[sa*ci,-ca*ci,incl],stars=[],globe=[],rings=[],dust=[];
+for(let i=0;i<123;i++)stars.push([rand(),rand(),rand(),rand()*TAU]);
+for(let row=0;row<37;row++){
+ const lat=-pi/2+(row+.5)*pi/37,lc=Math.cos(lat),n=Math.max(4,Math.round(92*lc));
+ for(let k=0;k<n;k++){let lon=(k+(row%2)*.49+(rand()-.5)*.24)*TAU/n;globe.push({lat:lat+(rand()-.5)*.025,lon,q:rand(),size:.079+rand()*.015,j:Math.floor(rand()*letters.length),tone:rand()})}
+}
+const lanes=[[1.17,.029,.31,3],[1.24,.045,.41,10],[1.32,.031,.54,4],[1.39,.039,.65,4],[1.48,.065,.82,6],[1.58,.048,.87,7],[1.67,.02,.89,6],[1.76,.045,.78,11],[1.87,.046,.68,12],[1.96,.025,.5,11],[2.05,.021,.34,10]];
+lanes.forEach(([rad,spread,alpha,col],j)=>{let n=Math.round(91*rad);for(let i=0;i<n;i++){let q=rand();rings.push({rad:rad+spread*(rand()-.5),lon:(i+rand()*.4)*TAU/n,alpha,col,j:i%letters.length,q,size:.047+.029*rand(),speed:.063/Math.pow(rad,1.5),lane:j})}});
+for(let i=0;i<88;i++)dust.push([rand(),rand()*TAU,rand(),rand()]);
+function draw(t){
+ g.globalAlpha=1;g.fillStyle='#030509';g.fillRect(0,0,W,H);
+ const R=Math.min(W*.225,H*.298),x0=W*.50,y0=H*.49;
+ let halo=g.createRadialGradient(x0,y0,0,x0,y0,R*2.35);halo.addColorStop(0,'#1b1716');halo.addColorStop(.55,'#0c0d12');halo.addColorStop(1,'#030509');g.fillStyle=halo;g.fillRect(0,0,W,H);
+ for(const [x,y,a,p] of stars){let sz=.48+.83*a;g.globalAlpha=(.28+.47*a)*(.88+.12*Math.sin(.85*t+p));g.fillStyle=a>.82?'#dfbda5':'#b0c2d5';g.fillRect(W*x,H*y,sz,sz)}
+ const rotation=t*.245,assembly=1-smooth(t/1.35),scatter=smooth((t-6.55)/1.9),frag=assembly+scatter,alpha=1-.97*Math.pow(frag,1.85);
+ function pos(x,y,q,a,l){if(frag>0){let s=frag*(.3+.9*q),f=a+3*q;let dx=(Math.cos(f)*1.22+x*.31)*s,dy=(Math.sin(f)*.91+y*.25)*s;return [x+dx,y+dy]}return [x,y]}
+ function band(l,lon){return .18*Math.sin(l*21+.28*Math.sin(lon*2))+.12*Math.sin(l*60+.36*Math.sin(lon*3))+.09*Math.sin(l*8)+.045*Math.sin(l*128+lon*.55)}
+ // The ring plane crosses the line of sight above and below different latitudes.
+ // Negative depths are painted before the sphere. The front layer is then masked analytically.
+ function ring(front){for(const p of rings){let a=p.lon+t*p.speed,u=p.rad*Math.cos(a),v=p.rad*Math.sin(a),z=v*ci;if((z>=0)!==front)continue;
+ let x=ca*u-sa*incl*v,y=sa*u+ca*incl*v,d2=x*x+y*y;
+ if(d2<.99&&z<Math.sqrt(1-d2))continue;
+ // Planetary shadow cast along the light direction: intersect the ray back from a ring particle.
+ let along=-x*.55-y*.49+z*.67,shadow=along<0&&p.rad*p.rad-along*along<.98;
+ let pt=pos(x,y,p.q,a,p.lane);g.globalAlpha=alpha*p.alpha*(.72+.28*p.q)*(shadow?.35:1);let id=(p.j+Math.floor(t*(1+p.q)))%letters.length;
+ stamp(x0+pt[0]*R,y0+pt[1]*R,R*p.size,id,shadow?2:p.col);
+ }}
+ ring(false);
+ for(const p of globe){let a=p.lon+rotation,sl=Math.sin(p.lat),lc=Math.cos(p.lat),u=lc*Math.cos(a),v=lc*Math.sin(a);
+ let x=ca*u-sa*incl*v+axis[0]*sl,y=sa*u+ca*incl*v+axis[1]*sl,z=ci*v+axis[2]*sl;
+ if(z<0)continue;let lit=Math.max(0,-.55*x-.49*y+.67*z),b=band(p.lat,a)+.045*(p.tone-.5);
+ let shade=cl(Math.round(1.3+5.25*lit+b*6+z*.8),0,8);
+ // Fine ring shadows across Saturn's cloud bands, not an outline.
+ if(sl>-.41&&sl<-.27&&x>-.28)shade=Math.max(1,shade-1);
+ let pt=pos(x,y,p.q,p.lon,p.lat);g.globalAlpha=(.76+.22*z)*alpha;
+ stamp(x0+pt[0]*R,y0+pt[1]*R,R*p.size,(p.j+Math.floor(t*(1.1+p.q)))%letters.length,shade)}
+ ring(true);
+ if(frag>0){for(let [q,a,v,j] of dust){const r=.65+1.6*v+frag*.38;g.globalAlpha=frag*(1-frag)*1.5*j;stamp(x0+R*r*Math.cos(a+frag*.19),y0+R*r*Math.sin(a)*.65,R*(.035+.025*q),Math.floor(v*letters.length),q<.45?11:6)}}
+ g.globalAlpha=1;
+}
+
+resize();schedule();})();</script></body></html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#030506"><title>Новогодняя ёлка</title>
+<style>*{box-sizing:border-box}html,body{height:100%;margin:0;background:#030506;color:white;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:manipulation}button[hidden]{display:none}#back{position:fixed;top:max(env(safe-area-inset-top),12px);left:max(env(safe-area-inset-left),12px);z-index:1;border:1px solid #ffffff25;border-radius:20px;background:#111719df;color:#dfece7;padding:9px 14px;font:14px system-ui;cursor:pointer}#back:focus-visible{outline:2px solid #a6e3d8}</style></head>
+<body><button id="back" type="button" hidden>‹ Назад</button><canvas role="img" aria-label="Ёлка из зелёных знаков с золотой гирляндой, красными шарами и звездой под снегом."></canvas><script>
+(()=>{'use strict';
+const cv=document.querySelector('canvas'),g=cv.getContext('2d',{alpha:false}),T=2*Math.PI;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(max-width: 640px)');
+const lerp=(a,b,t)=>a+(b-a)*t,clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
+let seed=174322;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}function range(a,b){return lerp(a,b,rnd())}function ix(n){return Math.floor(rnd()*n)}
+const pts=[],sky=[],palette=["#13573c", "#228857", "#3fb571", "#8cd899", "#b8e7ae", "#82503b", "#cd9b50", "#eb665e", "#ffda7b", "#fff5d5", "#65a993", "#e9a1aa", "#a0e0e0"],glyph='·⋅:;+*x#%/@o01✦◇'.split(''),A=40,atlas=document.createElement('canvas');atlas.width=A*glyph.length;atlas.height=A*palette.length;
+const ac=atlas.getContext('2d');ac.textAlign='center';ac.textBaseline='middle';ac.font='600 25px ui-monospace, Menlo, Consolas, monospace';for(let j=0;j<palette.length;j++){ac.fillStyle=palette[j];for(let i=0;i<glyph.length;i++)ac.fillText(glyph[i],(i+.5)*A,(j+.53)*A)}
+function p(x,y,z,c,s,chars,extras={}){const phase=rnd(),a=range(0,T),b=rnd();pts.push({x,y,z,c,s,chars,phase,dx:Math.cos(a)*range(.24,.68),dy:range(.28,.92),dz:Math.sin(a)*range(.12,.55),b,...extras})}
+function mark(x,y,size,c,i){g.drawImage(atlas,i*A,c*A,A,A,x-size/2,y-size/2,size,size)}
+for(let i=0;i<75;i++)sky.push({x:rnd(),y:rnd(),a:rnd(),s:range(.55,1.35)});
+
+const green=[0,0,1,1,1,2,2,3],twig=[1,2,3,4,10],orn=[7,8,11,12];
+for(let n=0;n<115;n++){let a=range(0,T),y=range(.59,.93),r=.037*range(.8,1.14);p(r*Math.cos(a),y,r*Math.sin(a),ix(2)+5,range(.026,.043),[2,3,8,10])}
+for(let tier=0;tier<12;tier++){
+ const u=tier/11,r=.075+.56*Math.pow(u,.82),top=-.72+1.29*u,tw=tier*2.39996,N=8+Math.round(7*u);
+ for(let b=0;b<N;b++){const ang=T*b/N+tw+range(-.045,.045),len=r*range(.85,1.12),sl=range(.075,.13)+.085*u;
+ for(let k=0;k<8+3*u;k++){const t=k/(7+3*u);for(let side=-1;side<=1;side++){
+ const j=range(-.021,.021),a=ang+side*(.14*(1-t)+.014)+j;
+ const rr=len*(.12+.87*t)+range(-.015,.015),y=top+sl*Math.sin(t*1.95)+.025*Math.cos(t*T)+range(-.019,.019)+Math.abs(side)*.028;
+ const c=side===0&&t>.67&&rnd()>.64?3:green[ix(green.length)];
+ p(rr*Math.cos(a),y,rr*Math.sin(a),c,range(.03,.057)*(1-.18*t),twig);
+ }}
+ }}
+// Two loose chains follow the outside of the boughs, threaded with luminous fairy lights.
+for(let k=0;k<215;k++){let t=k/214,a=t*T*4.45+.4,R=.07+.54*t,y=-.63+1.35*t+.034*Math.sin(a*2.2);p(R*Math.cos(a),y,R*Math.sin(a),k%8===0?8:6,k%8===0?.054:.025,[0,1,3],{glow:k%8===0})}
+for(let k=0;k<34;k++){let t=.14+.85*Math.sqrt((k+.25)/34),a=k*2.39996,R=(.065+.55*t)*range(.92,1.04),y=-.68+1.41*t+range(-.045,.045),x=R*Math.cos(a),z=R*Math.sin(a),c=orn[k%orn.length];p(x,y+.008,z,c,range(.059,.076),[11,14,15],{glow:true});p(x,y-.025,z,6,.019,[2])}
+for(let k=0;k<10;k++){let a=-Math.PI*.5+k*T/10,b=a+T/10,r=k%2?.039:.092,rr=k%2?.092:.039;for(let j=0;j<5;j++){let t=j/5;p(lerp(Math.cos(a)*r,Math.cos(b)*rr,t),-.81+lerp(Math.sin(a)*r,Math.sin(b)*rr,t),.012,8,j%2?.035:.024,[1,5,14],{star:true})}}p(0,-.81,.005,9,.095,[14],{star:true,glow:true});
+const isTree=true;
+let W=0,H=0,S=0,dpr=1,mood,raf=0,start=null,elapsed=.52,last=-1;const buf=[];
+function size(){W=cv.clientWidth;H=cv.clientHeight;dpr=Math.min(window.devicePixelRatio||1,1.6);cv.width=Math.max(1,Math.round(W*dpr));cv.height=Math.max(1,Math.round(H*dpr));g.setTransform(dpr,0,0,dpr,0,0);S=isTree?Math.min(W*.625,H*.465,355):Math.min(W*.47,H*.44,320);mood=g.createRadialGradient(W/2,H*.49,0,W/2,H*.49,S*1.23);mood.addColorStop(0,isTree?'#081710':'#08121c');mood.addColorStop(.68,isTree?'#050d09':'#050b10');mood.addColorStop(1,'#030506');}
+function frame(time){
+const t=time%9.4,hold=reduced.matches,rot=hold?.23:t*(isTree?.31:.115),ca=Math.cos(rot),sa=Math.sin(rot),cx=W/2,cy=H*.49;
+g.globalAlpha=1;g.fillStyle='#030506';g.fillRect(0,0,W,H);g.fillStyle=mood;g.fillRect(0,0,W,H);
+for(let f of sky){const x=(f.x*W+Math.sin((hold?0:time)*.33+f.a*8)*11+W)%W,y=(f.y*H+(hold?0:time)*(2+f.a*9))%H;
+g.globalAlpha=.16+f.a*.25;g.fillStyle=isTree?'#cbe4da':'#b8e4f7';g.fillRect(x,y,f.s,f.s)}
+buf.length=0;let count=0;
+for(let q of pts){let radial=Math.sqrt(q.x*q.x+q.y*q.y),order=isTree?clamp((.88-q.y)/1.82):Math.min(1,radial);
+ let build=hold?1:ease((t-order*.72-q.b*.4)/1.45),breakup=hold?0:ease((t-6.15-(1-order)*.65-q.b*.52)/1.48),rest=1-build;
+ let alpha=build*(1-breakup);if(alpha<.016)continue;
+ let x=q.x,y=q.y,z=q.z;
+ if(isTree&&!q.star){let nx=x*ca+z*sa;z=z*ca-x*sa;x=nx}else if(!isTree){let nx=x*ca-y*sa;y=y*ca+x*sa;x=nx;z+=.025*Math.sin(y*4+rot);x*=.98+.02*Math.cos(rot*2)}
+ const sw=rest+breakup; x+=q.dx*sw+(hold?0:sw*Math.sin(t*1.7+q.phase*7)*.09);y+=q.dy*(rest*.72+breakup*.8)-breakup*(isTree?.50:.12);z+=q.dz*sw;
+ const k=isTree?1+z*.13:1+z*.09,sz=q.s*S*k*1.46,dep=isTree&&!q.star?clamp(.53+z*.74):.86;
+ let c=q.c;if(!isTree&&q.glow&&Math.sin(t*3+q.phase*21)>.88)c=7;
+ let idx=q.chars[(Math.floor((hold?2:time)*(.92+q.phase*.5)+q.phase*33))%q.chars.length];
+ let v=q.v||(q.v=[]);buf.push(v);v[0]=cx+x*S*k;v[1]=cy+y*S*k-(isTree?z*S*.105:0);v[2]=sz;v[3]=c;v[4]=idx;v[5]=alpha*(q.star?.99:.34+.64*dep);v[6]=z;v[7]=!!q.glow;count++;
+}
+if(isTree)buf.sort((a,b)=>a[6]-b[6]);for(let v of buf){if(v[7]){g.globalAlpha=v[5]*.09;g.fillStyle=palette[v[3]];g.beginPath();g.arc(v[0],v[1],v[2]*.42,0,T);g.fill()}g.globalAlpha=v[5];mark(v[0],v[1],v[2],v[3],v[4]);}g.globalAlpha=1;
+}
+function tick(now){if(start===null)start=now;let time=elapsed+(now-start)/1000;if(now-last>=1000/30-1){frame(time);last=now}raf=requestAnimationFrame(tick)}
+function stop(){if(raf)cancelAnimationFrame(raf);raf=0;if(start!==null){elapsed+=(performance.now()-start)/1000;start=null}}
+function play(){stop();size();if(document.hidden)return;if(reduced.matches)frame(3.2);else{frame(elapsed);last=-1;raf=requestAnimationFrame(tick)}}
+if(reduced.addEventListener)reduced.addEventListener('change',play);else reduced.addListener(play);window.addEventListener('resize',play);document.addEventListener('visibilitychange',play);play();
+const fromMenu=new URLSearchParams(location.search).get('from')==='menu',back=document.getElementById('back');
+function go(){let u=new URL('index.html',location.href);u.search=location.search;u.hash=location.hash;u.searchParams.delete('animation');u.searchParams.delete('from');u.searchParams.set('menu','1');location.replace(u.href)}
+if(fromMenu){back.hidden=false;back.addEventListener('click',go)}
+function tg(){try{const app=window.Telegram?.WebApp;if(!app)return;app.ready?.();if(app.BackButton&&(!app.isVersionAtLeast||app.isVersionAtLeast('6.1'))){if(fromMenu){app.BackButton.onClick(go);app.BackButton.show()}else app.BackButton.hide()}}catch(e){}}
+tg();window.addEventListener('load',tg,{once:true});
+})();</script></body></html>
