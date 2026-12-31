@@ -9,35 +9,153 @@
 <style>
 :root,html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#eee}
 body{height:100dvh} canvas{display:block;width:100%;height:100%;background:#000}
+[hidden]{display:none!important}
+.scene-menu{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;box-sizing:border-box;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));background:radial-gradient(ellipse at 42% 25%,#170e14 0%,#080609 43%,#000 82%);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.menu-inner{width:min(100%,780px);margin:auto}
+.menu-kicker{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.25em;text-transform:uppercase;color:#b7959f;font-weight:650;margin:0 0 12px}
+.menu-kicker::before{content:"";width:6px;height:6px;box-shadow:0 0 12px #f7a7c7;background:#f7a7c7;border-radius:50%}
+.menu-heading{font-size:clamp(26px,7vw,37px);letter-spacing:-.06em;line-height:1.04;font-weight:650;margin:0 0 22px;color:#faf3f6}
+.scene-grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.scene-card{position:relative;display:grid;grid-template-rows:230px auto;min-width:0;overflow:hidden;text-decoration:none;color:#f8edf1;border:1px solid #342730;border-radius:22px;background:#100d12;box-shadow:0 12px 30px #0005;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.scene-card:hover,.scene-card:focus-visible{border-color:#d299b0;outline:none;background:#191219}
+.scene-card:active{transform:scale(.98)}
+.preview-wrap{position:relative;min-width:0;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at center,#1c101b 0%,#100d12 73%)}
+.scene-card[data-scene="heart"] .preview-wrap{background:radial-gradient(ellipse at center,#25101b 0%,#100d12 73%)}
+.preview-wrap canvas{width:100%;height:100%;display:block;background:transparent}
+.scene-info{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:18px 22px 22px;border-top:1px solid #27212b}
+.scene-info strong{display:block;font-weight:650;font-size:22px;letter-spacing:-.035em;margin-bottom:4px;}
+.scene-info small{display:block;font-size:12px;color:#b8a5ae;letter-spacing:-.01em;line-height:1.35}
+.scene-go{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;border:1px solid #523746;color:#f1bdd0}
+.scene-go svg{width:14px;height:14px;stroke:currentColor}
+.scene-back{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:2;display:grid;place-items:center;border:1px solid #4d3647;border-radius:18px;width:42px;height:42px;background:#110d13c9;color:#eed0dd;cursor:pointer;font:27px/1 system-ui}
+.scene-back:focus-visible{outline:2px solid #e6a8c0}
+@media(max-width:600px){
+.scene-grid{grid-template-columns:1fr}
+.scene-card{grid-template-columns:45% minmax(0,1fr);grid-template-rows:146px;border-radius:20px}
+.scene-info{border-top:none;border-left:1px solid #27212b;padding:12px;gap:5px}
+.scene-info strong{font-size:20px}
+.scene-info small{font-size:11px}
+.scene-go{width:26px;height:26px}
+.scene-go svg{width:12px;height:12px}
+}
+@media(max-width:355px){.scene-card{grid-template-columns:42% minmax(0,1fr);grid-template-rows:130px}.scene-info small{font-size:10px}.scene-info strong{font-size:17px}.scene-go{width:23px;height:23px}}
+@media(prefers-reduced-motion:reduce){.scene-card{transition:none}}
 </style>
 </head>
 <body>
-<canvas id="garden" role="img" aria-label="На чёрном фоне из зелёных букв вырастают стебли. На них раскрываются розовые лилии из букв, медленно вращаются в объёме; буквы непрерывно меняются, затем рассыпаются.">Букет розовых лилий из букв.</canvas>
+<canvas id="garden" hidden role="img" aria-label="На чёрном фоне из зелёных букв вырастают стебли. На них раскрываются розовые лилии из букв, медленно вращаются в объёме; буквы непрерывно меняются, затем рассыпаются.">Букет розовых лилий из букв.</canvas>
+<main id="scene-menu" class="scene-menu" hidden>
+ <section class="menu-inner" aria-labelledby="menu-heading">
+  <p class="menu-kicker">Анимации из символов</p>
+  <h1 class="menu-heading" id="menu-heading">Выбери анимацию</h1>
+  <div class="scene-grid">
+   <a class="scene-card" data-scene="bouquet" href="?animation=bouquet&amp;from=menu">
+    <div class="preview-wrap"><canvas id="bouquet-preview" aria-hidden="true"></canvas></div>
+    <div class="scene-info"><span><strong>Букет</strong><small>Цветы из букв</small></span><span class="scene-go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10m-4-4 4 4-4 4"/></svg></span></div>
+   </a>
+   <a class="scene-card" data-scene="heart" href="heart.html?animation=heart&amp;from=menu">
+    <div class="preview-wrap"><canvas id="heart-preview" aria-hidden="true"></canvas></div>
+    <div class="scene-info"><span><strong>Сердце</strong><small>Мерцающий пульс</small></span><span class="scene-go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10m-4-4 4 4-4 4"/></svg></span></div>
+   </a>
+  </div>
+ </section>
+</main>
+<button id="scene-back" class="scene-back" type="button" aria-label="Вернуться к выбору анимаций" hidden>‹</button>
 <script>
 'use strict';
 (()=>{
-// Select the Mini App scene without discarding Telegram's signed launch hash.
-function routeHeart(){
+// Route the Mini App while retaining the Telegram launch query and signed hash.
+function desiredScene(){
   const query=new URLSearchParams(location.search);
   const fragment=new URLSearchParams(location.hash.slice(1));
+  const explicit=query.get('animation');
+  if(explicit==='bouquet'||explicit==='heart')return explicit;
+  if(query.get('menu')==='1')return 'menu';
   const init=query.get('tgWebAppData')||fragment.get('tgWebAppData')||'';
-  const launch=query.get('animation')||query.get('tgWebAppStartParam')||fragment.get('tgWebAppStartParam')||new URLSearchParams(init).get('start_param')||window.Telegram?.WebApp?.initDataUnsafe?.start_param;
-  if(launch!=='heart')return false;
+  const launch=query.get('tgWebAppStartParam')||fragment.get('tgWebAppStartParam')||new URLSearchParams(init).get('start_param')||window.Telegram?.WebApp?.initDataUnsafe?.start_param;
+  return launch==='heart'||launch==='bouquet'?launch:'menu';
+}
+function sceneUrl(scene,fromMenu=false){
+  const u=new URL(scene==='heart'?'heart.html':'index.html',location.href);
+  u.search=location.search;u.hash=location.hash;
+  u.searchParams.delete('animation');u.searchParams.delete('from');u.searchParams.delete('menu');
+  if(scene==='menu')u.searchParams.set('menu','1');
+  else {u.searchParams.set('animation',scene);if(fromMenu)u.searchParams.set('from','menu');}
+  return u.href;
+}
+const scene=desiredScene(),fromMenu=new URLSearchParams(location.search).get('from')==='menu';
+if(scene==='heart'){
   const url=new URL('heart.html',location.href);url.search=location.search;url.hash=location.hash;
-  location.replace(url.href);return true;
+  location.replace(url.href);return;
 }
-if(routeHeart())return;
-// Telegram supplies launch parameters; ordinary browsers render the same animation offline.
-const connect=()=>{
-  const app=window.Telegram?.WebApp;
-  if(!app)return;
-  if(routeHeart())return;
-  try { app.ready(); app.expand(); if(app.isVersionAtLeast?.('6.9'))app.setHeaderColor('#000000'); if(app.isVersionAtLeast?.('6.1'))app.setBackgroundColor('#000000'); } catch(_){}
-};
-if(window.Telegram?.WebApp)connect();
+const returnToMenu=()=>location.replace(sceneUrl('menu'));
+const back=document.getElementById('scene-back');
+if(scene==='bouquet'&&fromMenu){back.hidden=false;back.addEventListener('click',returnToMenu);}
+function readTelegram(){
+ const app=window.Telegram?.WebApp;
+ if(!app)return;
+ if(scene==='menu'&&desiredScene()!=='menu'){location.replace(sceneUrl(desiredScene()));return;}
+ try{
+   app.ready(); app.expand();
+   if(app.isVersionAtLeast?.('6.9'))app.setHeaderColor('#000000');
+   if(app.isVersionAtLeast?.('6.1'))app.setBackgroundColor('#000000');
+   if(app.isVersionAtLeast?.('6.1')&&app.BackButton){
+      if(scene==='bouquet'&&fromMenu){app.BackButton.onClick(returnToMenu);app.BackButton.show();}
+      else app.BackButton.hide();
+   }
+ }catch(_){}
+}
+if(window.Telegram?.WebApp)readTelegram();
 else if(/(?:^|[#?&])tgWebApp(?:Platform|Version|Data)=/.test(location.hash+location.search)){
-  const script=document.createElement('script'); script.src='https://telegram.org/js/telegram-web-app.js'; script.onload=connect; document.head.appendChild(script);
+  const script=document.createElement('script');script.src='https://telegram.org/js/telegram-web-app.js';script.onload=readTelegram;document.head.appendChild(script);
 }
+if(scene==='menu'){
+ const menu=document.getElementById('scene-menu');menu.hidden=false;document.title='Выбери анимацию';
+ menu.querySelectorAll('a[data-scene]').forEach(a=>a.href=sceneUrl(a.dataset.scene,true));
+ // Small static letter-art previews only. No animation or frame loop runs behind the selector.
+ function preview(id,isHeart){
+   const el=document.getElementById(id),r=el.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);
+   if(!r.width||!r.height)return;
+   el.width=Math.round(r.width*d);el.height=Math.round(r.height*d);
+   const p=el.getContext('2d');const s=Math.min(r.width/160,r.height/160)*.91;
+   p.setTransform(s*d,0,0,s*d,r.width*d/2,r.height*d/2);
+   p.textBaseline='middle';p.textAlign='center';
+   let k=71623;const n=()=>((k=(Math.imul(k,1664525)+1013904223)>>>0)/4294967296);
+   const chars='AaБВQРЖλμωUI&EЙклγ937Мо';const pick=a=>a[Math.floor(n()*a.length)];
+   const txt=(x,y,palette,size)=>{p.fillStyle=pick(palette);p.font=size+'px Georgia, serif';p.fillText(pick(chars),x,y)};
+   const pink=['#b77998','#e58fae','#f2bfcd','#fbe0d8','#9b6e9a'];
+   const green=['#7b9b76','#537d5a','#a0b88e','#c3d6ba'];
+   if(isHeart){
+     const roses=['#a43e64','#cd426e','#fe8cae','#ffc1d2','#ffede8'];
+     for(let i=0;i<1180;i++){
+       let a=Math.PI*2*n(),rr=i<300?.97+.03*n():Math.sqrt(n());
+       const x=16*Math.sin(a)**3*4.2*rr,y=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*4.2*rr-6;
+       txt(x,y,roses,2.4+n()*1.7);
+     }
+   }else{
+     const heads=[[-31,-36,21],[0,-55,23],[30,-36,20],[-44,-12,24],[4,-23,27],[45,-8,24]];
+     for(const [x,y,q] of heads){
+       for(let j=0;j<68;j++){
+         const t=j/67,xx=x*t*t+(n()-.5)*1.8,yy=66+(y-66)*t;
+         txt(xx,yy,green,2.5+n());
+       }
+       for(let i=0;i<430;i++){
+         const a=(i%6)*Math.PI/3+n()*.24,t=n(),f=(n()-.5)*2;
+         const xx=x+Math.cos(a)*q*t-Math.sin(a)*q*.23*Math.sin(Math.PI*t)*f;
+         const yy=y+Math.sin(a)*q*t*.65+Math.cos(a)*q*.15*Math.sin(Math.PI*t)*f-4*Math.sin(Math.PI*t);
+         txt(xx,yy,pink,2.3+n()*1.6);
+       }
+       for(let i=0;i<16;i++)txt(x+(n()-.5)*10,y+(n()-.5)*8,['#e7c787','#ffebbd'],3.2);
+     }
+     for(const [x,y,a] of [[-8,43,-1],[9,27,1],[-13,0,-1],[10,14,1],[-14,21,-1]]){
+       for(let i=0;i<92;i++){const t=n();txt(x+a*t*26+(n()-.5)*Math.sin(Math.PI*t)*7,y-t*24,green,2.3+n());}
+     }
+   }
+ }
+ const paint=()=>{preview('bouquet-preview',false);preview('heart-preview',true);};
+ paint();window.addEventListener('resize',paint,{passive:true});return;
+}
+document.getElementById('garden').hidden=false;
 const canvas=document.getElementById('garden'), ctx=canvas.getContext('2d',{alpha:false});
 if(!ctx)return;
 let seed=529875; const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
