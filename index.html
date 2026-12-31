@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<title>Букет из букв</title>
+<style>
+:root,html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#eee}
+body{height:100dvh} canvas{display:block;width:100%;height:100%;background:#000}
+</style>
+</head>
+<body>
+<canvas id="garden" role="img" aria-label="На чёрном фоне из зелёных букв вырастают стебли. На них раскрываются розовые лилии из букв, медленно вращаются в объёме; буквы непрерывно меняются, затем рассыпаются.">Букет розовых лилий из букв.</canvas>
+<script>
+'use strict';
+(()=>{
+// Telegram supplies launch parameters; ordinary browsers render the same animation offline.
+const connect=()=>{
+  const app=window.Telegram?.WebApp;
+  if(!app)return;
+  try { app.ready(); app.expand(); if(app.isVersionAtLeast?.('6.9'))app.setHeaderColor('#000000'); if(app.isVersionAtLeast?.('6.1'))app.setBackgroundColor('#000000'); } catch(_){}
+};
+if(window.Telegram?.WebApp)connect();
+else if(/(?:^|[#?&])tgWebApp(?:Platform|Version|Data)=/.test(location.hash+location.search)){
+  const script=document.createElement('script'); script.src='https://telegram.org/js/telegram-web-app.js'; script.onload=connect; document.head.appendChild(script);
+}
+const canvas=document.getElementById('garden'), ctx=canvas.getContext('2d',{alpha:false});
+if(!ctx)return;
+let seed=529875; const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+const PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos,abs=Math.abs,exp=Math.exp,pow=Math.pow;
+const clamp=x=>Math.max(0,Math.min(1,x)), smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+const letters=Array.from('АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЫЭЮЯабвгдежзиклмнопрстуфхцчшюяAaBbCcDdEeFfGgHhKkLmNnPpQqRrSsTtUuVvWwXxYyZz0123456789αβγδλμσφψω∗+÷≈×');
+const petals=['#725065','#a2668b','#c47c9c','#de92ae','#e9a1bd','#fac7d2','#fae2d9','#af8eb5','#d6b3d3','#ffe7db'];
+const green=['#42684b','#63885d','#74a779','#8aba8d','#a2c9a0','#bfdab2'];
+const pollen=['#b09671','#dbbb7b','#f4ce81','#ffe7ae'];
+const colors=green.concat(petals,pollen); const U=32,atlas=document.createElement('canvas');
+atlas.width=U*letters.length;atlas.height=U*colors.length;
+const ink=atlas.getContext('2d');ink.textAlign='center';ink.textBaseline='middle';ink.font='22px Georgia,"Times New Roman",serif';
+colors.forEach((v,row)=>{ink.fillStyle=v;letters.forEach((l,i)=>ink.fillText(l,i*U+U/2,row*U+U/2+1))});
+let ps=[];
+function dot(x,y,z,c,size,b,t=0){
+  ps.push({x,y,z,c,s:size,b,g:rand()*letters.length|0,n:rand(),phase:rand()*TAU,d:rand(),f:t,
+    ax:(rand()-.5)*95, ay:-8-rand()*45,az:(rand()-.5)*70});
+}
+const pick=a=>a[rand()*a.length|0];
+function B(p,t){const s=1-t;return [s*s*s*p[0]+3*s*s*t*p[2]+3*s*t*t*p[4]+t*t*t*p[6],s*s*s*p[1]+3*s*s*t*p[3]+3*s*t*t*p[5]+t*t*t*p[7]];}
+const heads=[
+ {x:-85,y:-164,z:-91,r:47,ax:0.68,ay:-.13,roll:-.46,yaw:-2.57,k:1},
+ {x: 11,y:-204,z:-14,r:51,ax:0.65,ay:.10,roll:.13,yaw:.15,k:2},
+ {x: 91,y:-160,z:-83,r:54,ax:0.88,ay:-.08,roll:.62,yaw:2.5,k:0},
+ {x:-135,y:-91,z:9,r:64,ax:0.82,ay:.12,roll:-1.04,yaw:-1.04,k:0},
+ {x: 139,y:-85,z:13,r:56,ax:0.78,ay:.09,roll:.85,yaw:.97,k:1},
+ {x: -37,y:-110,z:93,r:69,ax:0.81,ay:.03,roll:-.28,yaw:-.31,k:2},
+ {x:  48,y:-73,z:81,r:68,ax:0.87,ay:.06,roll:.27,yaw:.44,k:0}
+];
+// Every stem joins its bloom in 3D and narrows toward the same bundled base.
+function C(a,b,c,d,t){const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d;}
+function stem(h,i,t){
+  const rootX=(i-3)*2.1, rootZ=h.z*.039+i*.17;
+  const [x,y]=B([rootX,279,rootX*2,179,h.x*.53,h.y+86,h.x,h.y],t);
+  return [x,y,C(rootZ,rootZ*1.9,h.z*.55,h.z,t)];
+}
+const stemSamples=[];
+heads.forEach((h,i)=>{
+  const count=82;
+  for(let j=0;j<count;j++){
+    const t=j/(count-1),[x,y,z]=stem(h,i,t), birth=.03+2.85*t+i*.05;
+    stemSamples.push([x,y,z]);
+    dot(x+sin(t*16+i)*.65,y,z,pick([0,1,1,2,3]),3.4+rand()*2.2,birth);
+    if(j%3!==0)dot(x-2-rand(),y+1+rand()*2,z-1.3,pick([0,1,2]),2.8+rand()*1.7,birth+.08);
+  }
+  for(let j=0;j<7;j++){
+    const t=j/6;dot(h.x,h.y+8*(1-t),h.z,3,4,2.7+t*.2);
+  }
+});
+function leaf(p,w,dz,start){
+  // Attach each curved ribbon to an actual stem point (including depth).
+  let root=stemSamples[0],distance=Infinity;
+  for(const sample of stemSamples){
+    const d=(sample[0]-p[0])**2+(sample[1]-p[1])**2;
+    if(d<distance){distance=d;root=sample;}
+  }
+  p=p.slice(); p[0]=root[0];p[1]=root[1];
+  const n=31;
+  for(let j=0;j<n;j++){
+    const t=(j+.22)/n,point=B(p,t),prev=B(p,Math.max(0,t-.005)),next=B(p,Math.min(1,t+.005));
+    const dx=next[0]-prev[0],dy=next[1]-prev[1],L=Math.hypot(dx,dy)||1;
+    const nx=-dy/L,ny=dx/L,wd=w*pow(sin(PI*t),.78)*(1.13-.66*t);
+    const birth=start+t*.96,z=C(root[2],root[2]+dz*.2,root[2]+dz*.74,root[2]+dz,t);
+    for(const f of [-1,0,1]){
+      if(f&&rand()<.22)continue;
+      dot(point[0]+nx*f*wd,point[1]+ny*f*wd,z+f*wd*.35, f===0?pick([2,3,3,4]):pick([0,1,2,2,3]),3.1+rand()*2.3,birth);
+    }
+    for(let k=0;k<2;k++){
+      const f=rand()*2-1;
+      dot(point[0]+nx*f*wd+(rand()-.5)*3,point[1]+ny*f*wd+(rand()-.5)*3,z,
+        pick([0,0,1,1,2,3,4]),2.3+rand()*2,birth+.06);
+    }
+  }
+}
+[
+ [[-7,196,-37,145,-78,119,-108,144],7,-47,1.05],[[6,162,28,90,68,70,99,69],8,46,1.3],
+ [[-11,120,-53,93,-85,41,-112,23],7,67,1.55],[[18,91,58,87,111,72,131,39],6,-74,1.65],
+ [[-37,48,-55,19,-102,-9,-137,-16],7,-42,1.82],[[26,33,49,6,108,-1,155,-35],6,51,1.92],
+ [[-2,122,-14,77,-14,46,-7,22],5,103,1.59],[[3,77,21,30,17,-4,9,-19],6,-100,1.74],
+ [[19,6,64,-37,105,-38,129,-58],5,35,2.05],
+ [[-39,5,-58,-31,-93,-37,-113,-45],5,-18,2.1]
+].forEach(row=>leaf(...row));
+function rose(h){
+  const {x:cx,y:cy,z,r,roll,k,ax,ay,yaw}=h;
+  const rootTime=2.35+(cy+205)*.006+(z+100)*.0015;
+  const hy=sin(yaw),hx=cos(yaw);
+  // Individual cupped blossoms face outward around the bouquet.
+  function world(x,y,d){return [cx+x*hx+d*hy,cy+y,z-x*hy+d*hx];}
+  function point(a,t,f,back){
+    const len=r*(1+sin(a*3+roll)*.11)*(back?.90:1);
+    const width=r*(back?.17:.24)*pow(sin(PI*t),.70)*(1.18-.53*t);
+    const twist=sin(PI*t)*sin(a*2+1)*.12+(t*t*.095);
+    const d=a+twist;
+    let xx=cos(d)*len*t-sin(d)*width*f;
+    let yy=sin(d)*len*t+cos(d)*width*f;
+    let bend= -r*.28*sin(PI*t)+r*.14*t*t*t + r*.095*abs(f)*sin(PI*t);
+    const X=xx*(1+yy*.0008),Y=yy*ax + xx*ay + bend;
+    const yy2=Y*cos(roll)+X*sin(roll);
+    const depth=yy*Math.sqrt(1-ax*ax)*.72-r*.36*sin(PI*t)+r*.49*t*t+.06*r*f*sin(PI*t);
+    return world(X*cos(roll)-Y*sin(roll),yy2,depth);
+  }
+  const shade=k===1?[1,2,3,4,5,6]:k===2?[1,3,4,7,8,9]:[1,2,3,4,5,6];
+  for(let pet=0;pet<6;pet++){
+    const a=pet*TAU/6-.30+(k%2)*.11,back=pet%2===0;
+    const n=23;
+    for(let j=0;j<n;j++){
+      const t=(j+.25)/n,b=rootTime+t*1.65 + pet*.075;
+      for(const f of [-1,0,1]){
+        if(rand()<(f===0?.37:.16))continue;
+        const [x,y,zq]=point(a,t,f,back),highlight=f===-1&&t>.46;
+        let col=highlight?pick(k===2?[4,5,8,9]:[3,4,5,6]):f===0?pick([1,2,3,7]):pick(shade);
+        dot(x+(rand()-.5)*1.8,y+(rand()-.5)*1.8,zq,6+col,(highlight?3.9:3.1)+rand()*2.5,b,1);
+      }
+      const m=1+Math.round(3.2*sin(PI*t));
+      for(let o=0;o<m;o++){
+        const f=(rand()*2-1),u=Math.max(.005,Math.min(.99,t+(rand()-.5)/n)),[x,y,zq]=point(a,u,f,back);
+        let col=rand()<.35?pick([0,1,2]):pick(shade.slice(0,4)); if(t>.72&&rand()<.26)col=pick([4,5,8,9]);
+        dot(x+(rand()-.5)*2.1,y+(rand()-.5)*2.1,zq,6+col,2.8+rand()*3.05,b+rand()*.28,1);
+      }
+    }
+  }
+  // Arched filaments and pollen tips provide warm, legible focal points.
+  for(let i=0;i<6;i++){
+    const a=-PI*.82+i*.69+roll,L=(.20+rand()*.11)*r,ex=cos(a)*L,ey=sin(a)*L*.75-r*.11;
+    for(let t=0;t<=1;t+=.19){
+      const [x,y,d]=world(ex*t,ey*t-3*sin(PI*t),3+12*t);
+      dot(x,y,d,16+pick([0,0,1]),2.5,rootTime+1+t*.3,1);
+    }
+    for(let j=0;j<3;j++){
+      const [x,y,d]=world(ex+(rand()-.5)*3,ey+(rand()-.5)*2,16);
+      dot(x,y,d,16+pick([1,2,3]),3.8+rand(),rootTime+1.5,1);
+    }
+  }
+}
+heads.forEach(rose);
+ps.forEach((p,i)=>{
+  p.id=i+1; p.rate=3.1+2.55*p.d; p.offset=p.phase/TAU;
+});
+// An independent staggered glyph animation, without changing particle position, size or ink.
+function glyph(p,time){
+  if(motion.matches)return p.g;
+  const step=Math.floor(time*p.rate+p.offset);
+  let hash=Math.imul(p.id,0x9e3779b1)^Math.imul(step+1,0x85ebca77);
+  hash=Math.imul(hash^(hash>>>16),0x7feb352d);hash=Math.imul(hash^(hash>>>15),0x846ca68b);
+  return ((hash^(hash>>>16))>>>0)%letters.length;
+}
+const depthBands=Array.from({length:28},()=>[]);
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+let W=1,H=1,scale=1,ratio=1,clock=0,request=0,prev=null,painted=-1;
+function size(){
+  const b=canvas.getBoundingClientRect();W=b.width||1;H=b.height||1;
+  ratio=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=Math.max(1,Math.round(W*ratio));canvas.height=Math.max(1,Math.round(H*ratio));
+  scale=Math.min(W/452,H/615,1.93);
+  draw(motion.matches?4:clock);
+}
+function draw(time){
+  const T=time%10.4;
+  ctx.setTransform(ratio,0,0,ratio,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  ctx.setTransform(ratio*scale,0,0,ratio*scale,W*.5*ratio,H*.5*ratio);
+  // Grow first, then smoothly accelerate through one whole rotation before scattering.
+  const turn=Math.max(0,T-1.6);
+  const ang=motion.matches?.16:-.25+.13*T+1.48*(turn-.5*(1-exp(-turn/.5)));
+  const ca=cos(ang),sa=sin(ang);
+  const camera=1200,opening=T<3.0,ending=T>=6.3;
+  for(const band of depthBands)band.length=0;
+  const wind=sin(time*.88)*1.65,lean=sin(time*.49)*1.35;
+  for(let i=0;i<ps.length;i++){
+    const p=ps[i];let grow=1;
+    if(opening){grow=clamp((T*2.15+.62-p.b)/1.07);if(grow<.015)continue;}
+    const eased=grow*grow*(3-2*grow),growth=1-eased;
+    let scatter=ending?clamp((T-6.3-p.d*.72)/2.5):0;
+    let opacity=(.69+.31*p.n)*eased*(1-smooth(scatter));if(opacity<.023)continue;
+    const stack=clamp((280-p.y)/550);
+    let x=p.x+stack*stack*(wind+lean+sin(time*.77+p.y*.014)*.94),z=p.z;
+    let y=p.y+stack*(cos(time*.71+p.x*.018)*.61);
+    if(growth){x+=p.ax*.22*growth;y+=growth*(p.f?12:7);z+=p.az*.22*growth;}
+    if(scatter){const a=scatter*scatter;x+=p.ax*4*a+sin(scatter*5+p.phase)*10*scatter;z+=p.az*4*a;y+=p.ay*2.7*a+cos(scatter*4+p.phase)*7*scatter;}
+    const depth=z*ca-x*sa,perspective=camera/(camera-depth),screenX=(x*ca+z*sa)*perspective;
+    const s=p.s*(p.n>.94?2.16:1.55)*(.73+.27*eased)*(1+scatter*.3)*perspective;
+    p.screenSize=s;p.screenX=screenX-s/2;p.screenY=y*perspective-s/2;
+    p.opacity=opacity*(.92+.08*clamp((depth+220)/440));
+    p.symbol=glyph(p,time);
+    const band=Math.max(0,Math.min(depthBands.length-1,((depth+280)/560*depthBands.length)|0));
+    depthBands[band].push(p);
+  }
+  // Painter's order by depth: far letters, then nearer letters. Coarse bins avoid per-frame sorting.
+  for(const band of depthBands)for(const p of band){
+    const s=p.screenSize;
+    ctx.globalAlpha=p.opacity;ctx.drawImage(atlas,p.symbol*U,p.c*U,U,U,p.screenX,p.screenY,s,s);
+  }
+  ctx.globalAlpha=1;
+}
+function tick(t){
+  request=0;
+  if(document.hidden||motion.matches){prev=null;return;}
+  if(prev!==null)clock+=Math.min(.12,(t-prev)*.001);prev=t;
+  if(t-painted>=1000/60-1.1){draw(clock);painted=t;}
+  request=requestAnimationFrame(tick);
+}
+function resume(){
+  if(request)cancelAnimationFrame(request);request=0;prev=null;
+  if(motion.matches)draw(4);else if(!document.hidden)request=requestAnimationFrame(tick);
+}
+window.addEventListener('resize',size,{passive:true});
+document.addEventListener('visibilitychange',resume);
+if(motion.addEventListener)motion.addEventListener('change',resume);else if(motion.addListener)motion.addListener(resume);
+size();resume();
+})();
+</script>
+</body></html>
