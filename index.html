@@ -16,10 +16,22 @@ body{height:100dvh} canvas{display:block;width:100%;height:100%;background:#000}
 <script>
 'use strict';
 (()=>{
+// Select the Mini App scene without discarding Telegram's signed launch hash.
+function routeHeart(){
+  const query=new URLSearchParams(location.search);
+  const fragment=new URLSearchParams(location.hash.slice(1));
+  const init=query.get('tgWebAppData')||fragment.get('tgWebAppData')||'';
+  const launch=query.get('animation')||query.get('tgWebAppStartParam')||fragment.get('tgWebAppStartParam')||new URLSearchParams(init).get('start_param')||window.Telegram?.WebApp?.initDataUnsafe?.start_param;
+  if(launch!=='heart')return false;
+  const url=new URL('heart.html',location.href);url.search=location.search;url.hash=location.hash;
+  location.replace(url.href);return true;
+}
+if(routeHeart())return;
 // Telegram supplies launch parameters; ordinary browsers render the same animation offline.
 const connect=()=>{
   const app=window.Telegram?.WebApp;
   if(!app)return;
+  if(routeHeart())return;
   try { app.ready(); app.expand(); if(app.isVersionAtLeast?.('6.9'))app.setHeaderColor('#000000'); if(app.isVersionAtLeast?.('6.1'))app.setBackgroundColor('#000000'); } catch(_){}
 };
 if(window.Telegram?.WebApp)connect();

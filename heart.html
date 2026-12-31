@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<title>Сердце из символов</title>
+<style>
+:root,html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#eee}
+body{height:100dvh} canvas{display:block;width:100%;height:100%;background:#000}
+</style>
+</head>
+<body>
+<canvas id="heart" role="img" aria-label="На чёрном фоне светящиеся меняющиеся символы образуют объёмное красно-розовое сердце. Оно вращается, пульсирует и рассыпается.">Пульсирующее сердце из светящихся символов.</canvas>
+<script>
+'use strict';
+(()=>{
+const connect=()=>{
+  const app=window.Telegram?.WebApp;
+  if(!app)return;
+  try {app.ready();app.expand();if(app.isVersionAtLeast?.('6.9'))app.setHeaderColor('#000000');if(app.isVersionAtLeast?.('6.1'))app.setBackgroundColor('#000000');} catch(_){}
+};
+if(window.Telegram?.WebApp)connect();
+else if(/(?:^|[#?&])tgWebApp(?:Platform|Version|Data)=/.test(location.hash+location.search)){
+  const script=document.createElement('script');script.src='https://telegram.org/js/telegram-web-app.js';script.onload=connect;document.head.appendChild(script);
+}
+const canvas=document.getElementById('heart'),ctx=canvas.getContext('2d',{alpha:false});
+if(!ctx)return;
+let seed=94853072;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+const {PI,sin,cos,sqrt,exp,abs,floor,atan2,hypot}=Math,TAU=2*PI;
+const min=(a,b)=>a<b?a:b,max=(a,b)=>a>b?a:b;
+const clamp=t=>max(0,min(1,t)),ease=t=>{t=clamp(t);return t*t*(3-2*t)};
+const glyphs=Array.from('АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЫЭЮЯабвгдежзиклмнопрстуфхцчшюяAaBbCcDdEeFfGgHhKkLmNnPpQqRrSsTtUuVvWwXxYyZz0123456789αβγδλμσφψω∗+÷≈×');
+const colors=['#681729','#8c2443','#af3557','#cc446a','#de527c','#ee6b93','#f68baa','#ffa7c2','#ffc8d9','#ffe0e4','#fff0e7'];
+const U=40,atlas=document.createElement('canvas');
+atlas.width=U*glyphs.length;atlas.height=U*colors.length;
+const ink=atlas.getContext('2d');
+ink.textAlign='center';ink.textBaseline='middle';ink.font='bold 26px Georgia,"Times New Roman",serif';
+colors.forEach((v,row)=>{
+  ink.fillStyle=v;ink.shadowColor=v;ink.shadowBlur=row>=6?2.1:0;
+  glyphs.forEach((l,i)=>ink.fillText(l,i*U+U/2,row*U+U/2+1));
+});
+function outline(a){
+  const u=sin(a);
+  return [16*u*u*u*9.0, -(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a))*9.0-10];
+}
+const ps=[];
+function dot(x,y,z,r,a,edge,highlight){
+  const i=ps.length+1,n=rnd(),h=rnd(),d=rnd(),phi=rnd()*TAU;
+  const upper=clamp((155-y)/285);
+  let color=1+floor(3.35*upper+2.55*n+edge*2);
+  if(highlight)color=8+floor(rnd()*3);
+  color=max(0,min(colors.length-1,color));
+  const size=highlight?5.4+n*2.9:4.15+n*2.5;
+  const birth=.08+.72*(1-r)+.46*((a+PI)/TAU%1)+.57*rnd();
+  const o=atan2(y,x)+.55*(rnd()-.5),dist=40+110*rnd();
+  ps.push({x,y,z,s:size,c:color,i,n,h,d,phase:phi,birth,
+    dx:cos(o)*dist,dy:sin(o)*dist-15,dz:(rnd()-.5)*140,
+    g:floor(rnd()*glyphs.length),rate:3.1+2.6*rnd(),offset:rnd()});
+}
+// Two rounded shells with soft chest-like lobes and a continuous rim. 
+// The outline is a mathematical heart, not a bitmap or a flat card.
+const sides=2;
+for(let side=0;side<sides;side++){
+  const sign=side===0?1:-1;
+  for(let i=0;i<2370;i++){
+    const a=TAU*(i+rnd())/2370;
+    const r=sqrt(rnd())*.991;
+    const [ox,oy]=outline(a);
+    const x=ox*r+(rnd()-.5)*1.5,y=oy*r+(rnd()-.5)*1.5;
+    const lobe=1+.14*cos((x/140-.15)*PI);
+    const z=sign*(82*sqrt(1-r*r)*lobe + (rnd()-.5)*3);
+    dot(x,y,z,r,a,0,rnd()<.035);
+  }
+}
+for(let ring=0;ring<7;ring++){
+  const r=.93+ring*.0105,zScale=sqrt(1-r*r),count=190;
+  for(let i=0;i<count;i++){
+    const a=TAU*(i+rnd())/count,[ox,oy]=outline(a);
+    const x=r*ox+(rnd()-.5)*1.8,y=r*oy+(rnd()-.5)*1.8;
+    const z=(ring%2?1:-1)*(82*zScale)*(0.4+0.6*rnd())+(rnd()-.5)*2;
+    dot(x,y,z,r,a,1,rnd()<.055);
+  }
+}
+// A fine, luminous seam follows the heart's full outline.
+for(let i=0;i<410;i++){
+ const a=TAU*(i+rnd())/410,[ox,oy]=outline(a);
+ dot(ox,oy,(rnd()-.5)*8,1,a,1,rnd()<.19);
+}
+const bounds=Array.from({length:28},()=>[]);
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+let W=1,H=1,scale=1,ratio=1,clock=0,request=0,prev=null,painted=-1;
+function size(){
+ const b=canvas.getBoundingClientRect();W=b.width||1;H=b.height||1;
+ ratio=min(window.devicePixelRatio||1,2);
+ canvas.width=max(1,Math.round(W*ratio));canvas.height=max(1,Math.round(H*ratio));
+ scale=min(W/366,min(H/367,2.8));
+ draw(motion.matches?4:clock);
+}
+function char(p,t){
+ if(motion.matches)return p.g;
+ let hash=Math.imul(p.i,0x9e3779b1)^Math.imul(floor(t*p.rate+p.offset)+1,0x85ebca77);
+ hash=Math.imul(hash^(hash>>>16),0x7feb352d);hash=Math.imul(hash^(hash>>>15),0x846ca68b);
+ return ((hash^(hash>>>16))>>>0)%glyphs.length;
+}
+function draw(time){
+ const t=time%10.2;
+ const reduced=motion.matches;
+ ctx.setTransform(ratio,0,0,ratio,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+ ctx.setTransform(ratio*scale,0,0,ratio*scale,W*.5*ratio,H*.49*ratio);
+ // One visible turn with a slight spindle tilt, starting from a frontal silhouette.
+ const spin=max(0,t-1.6);
+ const yaw=reduced?.10:-.14+.09*t+1.48*(spin-.5*(1-exp(-spin/.5)));
+ const sa=sin(yaw),ca=cos(yaw),roll=reduced?0:.045*sin(t*1.25);
+ const sr=sin(roll),cr=cos(roll),beat=t*1.09%1;
+ // Double-beat instead of a mechanical sine wave.
+ const d1=min(abs(beat-.07),1-abs(beat-.07)),d2=abs(beat-.255);
+ const pulse=reduced?1:1+.072*exp(-d1*d1/.0033)+.033*exp(-d2*d2/.0026);
+ for(const band of bounds)band.length=0;
+ for(const p of ps){
+   const born=clamp((t+.22-p.birth)/.98),grown=ease(born);
+   if(grown<.012)continue;
+   const scatter=clamp((t-6.3-p.d*.58)/2.55),fade=1-ease(scatter);
+   if(fade<.018)continue;
+   const apart=1-grown,coast=scatter*scatter;
+   const whirl=apart*1.12*(p.h-.5),cw=cos(whirl),sw=sin(whirl);
+   let x=(p.x*cw-p.z*sw)*pulse+p.dx*apart*.76+p.dx*coast;
+   let y=p.y*pulse+p.dy*apart*.7+p.dy*coast+18*scatter;
+   let z=(p.x*sw+p.z*cw)*pulse+p.dz*(apart*.7+coast);
+   if(scatter){x+=sin(5*scatter+p.phase)*8*scatter;y+=cos(6*scatter+p.phase)*8*scatter;}
+   const depth=z*ca-x*sa,perspective=970/(970-depth),sx=(x*ca+z*sa)*perspective,sy=y*perspective;
+   const s=p.s*perspective*(.82+.18*grown)*(1+.18*scatter);
+   const v=clamp((depth+100)/200);
+   // Far particles stay translucent so the volumetric silhouette reads from every side.
+   p.o=(.34+.62*v)*(.74+.26*p.n)*grown*fade;
+   p.sx=sx*cr-sy*sr-s/2;p.sy=sy*cr+sx*sr-s/2;p.ss=s;p.glyph=char(p,time);
+   const band=max(0,min(bounds.length-1,floor((depth+260)/520*bounds.length)));
+   bounds[band].push(p);
+ }
+ for(const band of bounds)for(const p of band){
+   ctx.globalAlpha=p.o;ctx.drawImage(atlas,p.glyph*U,p.c*U,U,U,p.sx,p.sy,p.ss,p.ss);
+ }
+ ctx.globalAlpha=1;
+}
+function tick(t){
+ request=0;
+ if(document.hidden||motion.matches){prev=null;return;}
+ if(prev!==null)clock+=min(.12,(t-prev)*.001);prev=t;
+ if(t-painted>=1000/60-1.1){draw(clock);painted=t;}
+ request=requestAnimationFrame(tick);
+}
+function resume(){
+ if(request)cancelAnimationFrame(request);
+ request=0;prev=null;
+ if(motion.matches)draw(4);else if(!document.hidden)request=requestAnimationFrame(tick);
+}
+window.addEventListener('resize',size,{passive:true});
+document.addEventListener('visibilitychange',resume);
+if(motion.addEventListener)motion.addEventListener('change',resume);else if(motion.addListener)motion.addListener(resume);
+size();resume();
+})();
+</script>
+</body></html>
