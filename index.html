@@ -117,12 +117,12 @@ function sceneUrl(scene,fromMenu=false){
   u.search=location.search;u.hash=location.hash;
   u.searchParams.delete('animation');u.searchParams.delete('from');u.searchParams.delete('menu');
   if(scene==='menu')u.searchParams.set('menu','1');
-  else {u.searchParams.set('animation',scene);if(fromMenu)u.searchParams.set('from','menu');}
+  else {u.searchParams.set('animation',scene);if(fromMenu)u.searchParams.set('from','menu');if(scene==='party')u.searchParams.set('partyRev','7');}
   return u.href;
 }
 const scene=desiredScene(),fromMenu=new URLSearchParams(location.search).get('from')==='menu';
 if(scene!=='menu'&&scene!=='bouquet'){
-  const url=new URL(scene+'.html',location.href);url.search=location.search;url.hash=location.hash;
+  const url=new URL(scene+'.html',location.href);url.search=location.search;url.hash=location.hash;if(scene==='party')url.searchParams.set('partyRev','7');
   location.replace(url.href);return;
 }
 const returnToMenu=()=>location.replace(sceneUrl('menu'));
