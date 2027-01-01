@@ -87,7 +87,7 @@ function draw(t){
  const recoil=age>0?U*.036*Math.exp(-age*6):0;
  const bx=cx-ax*(L*.46+recoil),by=cy-ay*(L*.46+recoil);
  const mx=bx+ax*L,my=by+ay*L;
- const appear=smooth(t/.48),fade=1-smooth((t-7.4)/1.3);
+ const appear=1,fade=1-smooth((t-7.4)/1.3);
  const [ox,oy]=coneSprite(t,U,L,R);
  g.save();g.translate(bx,by);g.rotate(angle);g.scale(1,Math.max(.05,appear));g.globalAlpha=appear*fade;
  g.drawImage(coneLayer,-ox,-oy,coneLayer.width/coneD,coneLayer.height/coneD);g.restore();g.globalAlpha=1;
@@ -122,6 +122,5 @@ const qa=new URLSearchParams(location.search).get('qa')==='1';let qn=0,qms=0,qdr
 function tick(t){raf=0;if(document.hidden)return;if(prev!=null){const ms=t-prev;if(qa&&clock%CYCLE>=POP&&clock%CYCLE<POP+4){qn++;qms+=ms;}}if(prev!=null){const ms=t-prev;clock+=Math.min(.20,ms/1000);if(ms>24){slow++;fast=0}else if(ms<18){fast++;slow=Math.max(0,slow-1)}else{slow=Math.max(0,slow-1);fast=0}if(slow>12){quality=Math.max(.56,quality-.12);slow=0}if(fast>150){quality=Math.min(1,quality+.08);fast=0}}prev=t;const ts=qa?performance.now():0;draw(still.matches?POSTER:clock%CYCLE);if(qa&&clock%CYCLE>=POP&&clock%CYCLE<POP+4&&qn){qdraw+=performance.now()-ts;c.dataset.qaFps=(qn*1000/qms).toFixed(1);c.dataset.qaDrawMs=(qdraw/qn).toFixed(2);c.dataset.qaQuality=quality.toFixed(2)}if(!still.matches)raf=requestAnimationFrame(tick)}
 function schedule(){cancelAnimationFrame(raf);raf=0;prev=null;if(!document.hidden)raf=requestAnimationFrame(tick)}
 document.addEventListener('visibilitychange',schedule);if(still.addEventListener)still.addEventListener('change',schedule);else still.addListener(schedule);addEventListener('pageshow',schedule);addEventListener('resize',resize);
-c.addEventListener('click',()=>{clock=0;prev=null;draw(still.matches?POSTER:0);schedule()});
 resize();schedule();})();</script></body></html>
 
