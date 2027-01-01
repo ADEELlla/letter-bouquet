@@ -26,6 +26,7 @@ body{height:100dvh} canvas{display:block;width:100%;height:100%;background:#000}
 .scene-card[data-scene="fireworks"] .preview-wrap{background:radial-gradient(ellipse at center,#231825 0%,#100d12 73%)}
 .scene-card[data-scene="saturn"] .preview-wrap{background:radial-gradient(ellipse at center,#221c17 0%,#100e11 73%)}
 .scene-card[data-scene="butterfly"] .preview-wrap{background:radial-gradient(ellipse at center,#22172e 0%,#100d12 73%)}
+.scene-card[data-scene="party"] .preview-wrap{background:radial-gradient(ellipse at center,#28182d 0%,#0d0811 73%)}
 
 .preview-wrap canvas{width:100%;height:100%;display:block;background:transparent}
 .scene-info{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:14px 15px 15px;border-top:1px solid #27212b}
@@ -88,6 +89,10 @@ body{height:100dvh} canvas{display:block;width:100%;height:100%;background:#000}
     <div class="preview-wrap"><canvas id="butterfly-preview" aria-hidden="true"></canvas></div>
     <div class="scene-info"><span><strong>Бабочка</strong><small>Лёгкие крылья</small></span><span class="scene-go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10m-4-4 4 4-4 4"/></svg></span></div>
    </a>
+   <a class="scene-card" data-scene="party" href="party.html?animation=party&amp;from=menu">
+    <div class="preview-wrap"><canvas id="party-preview" aria-hidden="true"></canvas></div>
+    <div class="scene-info"><span><strong>Хлопушка</strong><small>Взрыв конфетти</small></span><span class="scene-go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10m-4-4 4 4-4 4"/></svg></span></div>
+   </a>
   </div>
  </section>
 </main>
@@ -96,7 +101,7 @@ body{height:100dvh} canvas{display:block;width:100%;height:100%;background:#000}
 'use strict';
 (()=>{
 // Route the Mini App while retaining the Telegram launch query and signed hash.
-const SCENES=new Set(['bouquet','heart','tree','snowflake','fireworks','saturn','butterfly']);
+const SCENES=new Set(['bouquet','heart','tree','snowflake','fireworks','saturn','butterfly','party']);
 function desiredScene(){
   const query=new URLSearchParams(location.search);
   const fragment=new URLSearchParams(location.hash.slice(1));
@@ -245,6 +250,18 @@ if(scene==='menu'){
        txt(x*c-y*s,y*c+x*s,band>.45?amber.slice(2):amber,2.4+n()*1.35);
      }
      ring(true);
+   }else if(key==='party'){
+     const candy=['#ffe39e','#ffad61','#ff719c','#f3b1ff','#92e8f4','#93f7b7','#b8a5ff'];
+     const angle=-.92,ax=Math.cos(angle),ay=Math.sin(angle),px=-ay,py=ax,bx=-28,by=55,L=67,R=18;
+     for(let i=0;i<750;i++){
+       const v=.04+.96*n(),u=(n()*2-1)*R*v,col=candy[Math.floor(v*9)%3];
+       txt(bx+ax*L*v+px*u,by+ay*L*v+py*u,[col],2+n()*1.6);
+     }
+     const mx=bx+ax*L,my=by+ay*L;
+     for(let i=0;i<360;i++){
+       const a=-1.1+(n()-.5)*3.3,rr=13+55*Math.sqrt(n());
+       txt(mx+Math.cos(a)*rr,my+Math.sin(a)*rr+rr*rr*.009,candy,2.4+n()*2);
+     }
    }else if(key==='butterfly'){
      const wings=['#6c63c0','#9c76d5','#c696dc','#e6b1db','#fa98b5','#ffe1cf'];
      const edges=['#b5a2ec','#debbec','#f5c3de','#f9d1c6'];
@@ -506,3 +523,4 @@ size();resume();
 })();
 </script>
 </body></html>
+

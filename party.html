@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><meta name="color-scheme" content="dark"><title>Хлопушка</title><style>
+*{box-sizing:border-box}html,body{background:#000;margin:0;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%;height:100dvh}[hidden]{display:none!important}#scene-back{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));width:42px;height:42px;display:grid;place-items:center;cursor:pointer;background:#100e14c9;border:1px solid #49424e;color:#efdfcb;border-radius:18px;font:27px/1 system-ui}#scene-back:focus-visible{outline:2px solid #ead3ac}
+</style></head><body><canvas id="sky" role="img" aria-label="Праздничная хлопушка из символов взрывается и рассыпает разноцветное конфетти.">Праздничная хлопушка из символов взрывается и рассыпает разноцветное конфетти.</canvas><button type="button" id="scene-back" aria-label="Вернуться к выбору анимаций" hidden>‹</button><script>'use strict';(()=>{
+const fromMenu=new URLSearchParams(location.search).get('from')==='menu';
+const returnToMenu=()=>{
+ const u=new URL('index.html',location.href);u.search=location.search;u.hash=location.hash;
+ u.searchParams.delete('animation');u.searchParams.delete('from');u.searchParams.set('menu','1');
+ location.replace(u.href);
+};
+if(fromMenu){const back=document.getElementById('scene-back');back.hidden=false;back.addEventListener('click',returnToMenu);}
+const connect=()=>{
+  const app=window.Telegram?.WebApp;
+  if(!app)return;
+  try {app.ready();app.expand();if(app.isVersionAtLeast?.('6.9'))app.setHeaderColor('#000000');if(app.isVersionAtLeast?.('6.1'))app.setBackgroundColor('#000000');
+  if(app.isVersionAtLeast?.('6.1')&&app.BackButton){if(fromMenu){app.BackButton.onClick(returnToMenu);app.BackButton.show();}else app.BackButton.hide();}} catch(_){}
+};
+if(window.Telegram?.WebApp)connect();
+else if(/(?:^|[#?&])tgWebApp(?:Platform|Version|Data)=/.test(location.hash+location.search)){
+  const script=document.createElement('script');script.src='https://telegram.org/js/telegram-web-app.js';script.onload=connect;document.head.appendChild(script);
+}
+
+
+const c=document.getElementById('sky'),g=c.getContext('2d',{alpha:false});
+const TAU=Math.PI*2,CYCLE=9.0,POP=1.75,POSTER=2.85,cl=(x,a,b)=>Math.max(a,Math.min(x,b));
+const smooth=x=>{x=cl(x,0,1);return x*x*(3-2*x)};
+let seed=73642;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+const colors=['#ffe39e','#ffad61','#ff719c','#f3b1ff','#92e8f4','#93f7b7','#b8a5ff','#fff8e9'];
+const glyphs='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+*✦';
+const confetti=Array.from({length:460},(_,i)=>({a:-Math.PI*.38+(rnd()-.5)*Math.PI*1.25,s:0.35+rnd()*1.14,k:rnd(),life:4.7+rnd()*2.2,sign:rnd()<.5?-1:1,rot:rnd()*TAU,spin:2+rnd()*8,ch:Math.floor(rnd()*glyphs.length),col:Math.floor(rnd()*colors.length),w:.5+rnd()*.9}));
+const cone=Array.from({length:980},(_,i)=>({v:rnd(),u:rnd()*2-1,q:rnd(),j:i%glyphs.length}));
+const ribbons=Array.from({length:15},(_,i)=>({a:-Math.PI*.36+(rnd()-.5)*Math.PI*1.03,s:.75+rnd()*.63,phase:rnd()*TAU,col:i%colors.length}));
+const stars=Array.from({length:65},()=>({x:rnd(),y:rnd(),q:rnd(),phase:rnd()*TAU}));
+let W=1,H=1,clock=0,prev=null,raf=0;const still=matchMedia('(prefers-reduced-motion: reduce)');
+function glyph(x,y,sz,ch,col,alpha,rotation=0){
+ if(alpha<.012)return;g.save();g.translate(x,y);if(rotation)g.rotate(rotation);g.globalAlpha=cl(alpha,0,1);g.fillStyle=col;g.font=`600 ${Math.max(2,sz)}px ui-monospace,Menlo,Consolas,monospace`;g.textAlign='center';g.textBaseline='middle';g.fillText(ch,0,0);g.restore();
+}
+function draw(t){
+ g.globalAlpha=1;g.fillStyle='#030207';g.fillRect(0,0,W,H);
+ const U=Math.min(W*.94,H*.78), cx=W*.43,cy=H*.65;
+ const glow=g.createRadialGradient(cx,cy,0,cx,cy,U*.85);glow.addColorStop(0,'#1c1025');glow.addColorStop(1,'#030207');g.fillStyle=glow;g.fillRect(0,0,W,H);
+ for(const p of stars){g.globalAlpha=(.10+.23*p.q)*(.7+.3*Math.sin(p.phase+t*.9));g.fillStyle='#eadbff';g.fillRect(W*p.x,H*p.y,.7+p.q,.7+p.q)}
+ g.globalAlpha=1;
+ const age=t-POP,angle=-.91+(t<POP?Math.sin(t*7)*.055:Math.sin(age*3)*.035*Math.exp(-age*2));
+ const ax=Math.cos(angle),ay=Math.sin(angle),px=-ay,py=ax,L=U*.38,R=U*.115;
+ const recoil=age>0?U*.036*Math.exp(-age*6):0;
+ const bx=cx-ax*(L*.46+recoil),by=cy-ay*(L*.46+recoil);
+ const mx=bx+ax*L,my=by+ay*L;
+ const appear=smooth(t/.48),fade=1-smooth((t-7.4)/1.3);
+ for(const p of cone){
+  const v=cl(p.v,.013,1),rad=R*v,u=p.u*rad;
+  const z=Math.sqrt(Math.max(0,1-p.u*p.u));const stripe=Math.floor(v*9+p.u*.8)%3;
+  const col=stripe===0?'#ffcd79':stripe===1?'#e98fc9':'#8c79e9';
+  const x=bx+ax*L*v+px*u*appear,y=by+ay*L*v+py*u*appear;
+  glyph(x,y,(2.3+p.q*2.7)*U/340,glyphs[(p.j+Math.floor(t*5+p.q*8))%glyphs.length],col,appear*fade*(.46+.47*z),angle+.55);
+ }
+ for(let i=0;i<80;i++){
+  const a=i/80*TAU,x=mx+px*R*Math.cos(a)+ax*R*.13*Math.sin(a),y=my+py*R*Math.cos(a)+ay*R*.13*Math.sin(a);
+  glyph(x,y,U*.0125,glyphs[(i+Math.floor(t*5))%glyphs.length],'#fff0c8',appear*fade*(.48+.38*Math.sin(a)**2));
+ }
+ if(age<0)return;
+ if(age<.36){let r=U*(.05+age*.40),fl=g.createRadialGradient(mx,my,0,mx,my,r);fl.addColorStop(0,'rgba(255,230,177,'+(.55*(1-age/.36))+')');fl.addColorStop(1,'rgba(255,160,206,0)');g.fillStyle=fl;g.globalAlpha=1;g.fillRect(mx-r,my-r,r*2,r*2)}
+ const popFade=1-smooth((t-7.5)/1.2);
+ for(const p of confetti){
+  if(age>p.life)continue;
+  const flight=(1-Math.exp(-age*1.45))*U*p.s*.61;
+  const drift=U*.035*Math.sin(age*2+p.rot)*age;
+  const fall=U*.067*age*age;
+  const x=mx+Math.cos(p.a)*flight+drift,y=my+Math.sin(p.a)*flight+fall;
+  const alpha=(1-smooth((age-p.life*.64)/(p.life*.36)))*popFade*(.74+.26*p.k);
+  const sx=age<.3?1+age*2:1, size=(5+p.w*5.4)*U/340*sx;
+  const flicker=.54+.46*Math.abs(Math.sin(age*p.spin+p.rot));
+  glyph(x,y,size*flicker,glyphs[(p.ch+Math.floor(age*5))%glyphs.length],colors[p.col],alpha,p.rot+p.sign*age*p.spin*.7);
+ }
+ for(const p of ribbons){
+  if(age>5.8)continue;
+  const f=(1-Math.exp(-age*.84))*U*p.s*.53;
+  const alpha=(1-smooth((age-3.7)/2.1))*popFade;
+  for(let j=0;j<29;j++){
+   let k=j/28,along=f*(.15+.85*k),wav=U*.041*Math.sin(k*14+age*4+p.phase)*k;
+   let x=mx+Math.cos(p.a)*along-Math.sin(p.a)*wav,y=my+Math.sin(p.a)*along+Math.cos(p.a)*wav+U*.058*age*age*k;
+   glyph(x,y,U*.016,glyphs[(j+Math.floor(age*6))%glyphs.length],colors[p.col],alpha*(.55+.45*k),p.a+Math.cos(k*14+age*4+p.phase));
+  }
+ }
+ g.globalAlpha=1;
+}
+function resize(){const r=c.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);const d=Math.min(devicePixelRatio||1,W*H>1400000?1.5:2);c.width=Math.round(W*d);c.height=Math.round(H*d);g.setTransform(c.width/W,0,0,c.height/H,0,0);draw(still.matches?POSTER:clock%CYCLE)}
+function tick(t){raf=0;if(document.hidden)return;if(prev!=null)clock+=Math.min(.1,(t-prev)/1000);prev=t;draw(still.matches?POSTER:clock%CYCLE);if(!still.matches)raf=requestAnimationFrame(tick)}
+function schedule(){cancelAnimationFrame(raf);raf=0;prev=null;if(!document.hidden)raf=requestAnimationFrame(tick)}
+document.addEventListener('visibilitychange',schedule);if(still.addEventListener)still.addEventListener('change',schedule);else still.addListener(schedule);addEventListener('pageshow',schedule);addEventListener('resize',resize);
+c.addEventListener('click',()=>{clock=0;prev=null;draw(still.matches?POSTER:0);schedule()});
+resize();schedule();})();</script></body></html>
+
